@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.cache/
+src/data/generated/
+gates/out/
+*.log
+.env
+.env.*

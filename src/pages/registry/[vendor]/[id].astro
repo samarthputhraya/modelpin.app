@@ -1,0 +1,106 @@
+---
+// One page per registry entry and one per alias (decisions C3, U3, U4, S6).
+import Base from '../../../layouts/Base.astro';
+import {
+  CHECK_ON, C13_NO_REPLACEMENT, C33_SHORT, L, c13When, modelAnswer, modelTitle,
+} from '../../../lib/copy';
+import { absolute, build, byId, fmtDate, href, isSoon, modelPath, pageFor, registry } from '../../../lib/site';
+import { LINKS } from '../../../lib/links';
+
+export function getStaticPaths() {
+  return registry.pages.map((p) => ({ params: { vendor: p.vendor, id: p.slug }, props: { page: p } }));
+}
+
+const { page } = Astro.props;
+const e = byId.get(page.entry)!;
+const id = page.slug;
+const path = modelPath(e.vendor, id);
+const answer = modelAnswer(id, e.retiredAt, e.daysLeft);
+const replacementPage = e.replacementId ? pageFor(e.replacementId) : undefined;
+const otherAliases = e.aliases.filter((a) => a !== id);
+const canCheck = !e.modality && e.replacementId;
+
+const description = [
+  answer,
+  e.replacementId ? `Replacement named: ${e.replacementId}.` : `${C13_NO_REPLACEMENT}.`,
+  `Status: ${e.status}. Read from ${e.sourceHost} on ${fmtDate(e.fetchedAt)}.`,
+].join(' ');
+
+const crumbs = [
+  { name: L.registry, path: '/registry/' },
+  { name: e.vendorName, path: `/registry/${e.vendor}/` },
+  { name: id, path },
+];
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: absolute(c.path, Astro.site) })),
+}];
+---
+<Base title={modelTitle(id, e.retiredAt)} description={description} path={path} current={L.registry} jsonLd={jsonLd}>
+  <article class="wrap model" data-entry={e.id} data-alias={page.alias ? 'true' : 'false'}>
+    <nav class="crumbs" aria-label={L.breadcrumb}>
+      <ol>
+        <li><a href={href('/registry/')}>{L.registry}</a></li>
+        <li><a href={href(`/registry/${e.vendor}/`)}>{e.vendorName}</a></li>
+        <li aria-current="page">{id}</li>
+      </ol>
+    </nav>
+    <h1>{id}</h1>
+    <p class="lead h-3 two">
+      {answer}{' '}
+      <span class="g">{e.replacementId ? `${L.replacement}: ${e.replacementId}.` : `${C13_NO_REPLACEMENT}.`}</span>
+    </p>
+
+    <div class="grid">
+      <div class="card-w">
+        <dl class="kv">
+          <dt>{L.status}</dt><dd>{e.status}</dd>
+          <dt>{L.shutdown}</dt>
+          <dd>
+            {e.retiredAt && e.daysLeft !== null ? (
+              <>
+                <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time>
+                <span class={isSoon(e.daysLeft) ? 'soon' : undefined}> · {c13When(e.daysLeft, e.retiredAt)}</span>
+              </>
+            ) : L.none}
+          </dd>
+          {e.deprecatedAt && (<><dt>{L.deprecated}</dt><dd><time datetime={e.deprecatedAt}>{fmtDate(e.deprecatedAt)}</time></dd></>)}
+          <dt>{L.replacement}</dt>
+          <dd>
+            {e.replacementId
+              ? (replacementPage
+                ? <a class="mono" href={href(modelPath(replacementPage.vendor, replacementPage.slug))}>{e.replacementId}</a>
+                : <span class="mono">{e.replacementId}</span>)
+              : C13_NO_REPLACEMENT}
+          </dd>
+          {page.alias && (<><dt>{L.aliasOf}</dt><dd><a class="mono" href={href(modelPath(e.vendor, e.id))}>{e.id}</a></dd></>)}
+          {otherAliases.length ? (
+            <>
+              <dt>{L.aliases}</dt>
+              <dd><ul>{otherAliases.map((n) => <li><a class="mono" href={href(modelPath(e.vendor, n))}>{n}</a></li>)}</ul></dd>
+            </>
+          ) : null}
+          <dt>{L.family}</dt><dd class="mono">{e.family}</dd>
+          {e.modality && (<><dt>{L.modality}</dt><dd>{e.modality}</dd></>)}
+          <dt>{L.source}</dt><dd><a href={e.sourceUrl} rel="noopener">{e.sourceHost}</a></dd>
+          <dt>{L.read}</dt><dd><time datetime={e.fetchedAt}>{fmtDate(e.fetchedAt)}</time></dd>
+        </dl>
+      </div>
+
+      <section class="card-w note" aria-labelledby="note">
+        <h2 id="note">{L.note}</h2>
+        <blockquote cite={e.sourceUrl}><p>{e.notes}</p></blockquote>
+        <p class="cite">{C33_SHORT}</p>
+      </section>
+    </div>
+
+    {canCheck && (
+      <section class="card-w check" aria-labelledby="check">
+        <h2 id="check">{CHECK_ON(e.replacementId!)}</h2>
+        <pre class="cmd"><span class="p">$ </span>modelpin check --to {e.replacementId}</pre>
+        <p><a href={LINKS.quickstart.url} rel="noopener">{L.quickstart}</a></p>
+      </section>
+    )}
+  </article>
+</Base>

@@ -1,0 +1,24 @@
+---
+import Wordmark from './Wordmark.astro';
+import { FOOTER, LINKS } from '../lib/links';
+import { C18_TAGLINE, C19_LEGAL, C20_BUILT, L } from '../lib/copy';
+import { build, fmtStamp } from '../lib/site';
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="wm" href={LINKS.home.url} aria-label={L.home}><Wordmark id="foot" height={40} /></a>
+    <div class="cols">
+      <p>{C18_TAGLINE}</p>
+      {FOOTER.map((col) => (
+        <nav aria-label={col.head}>
+          <p class="fh">{col.head}</p>
+          <ul>{col.links.map((l) => <li><a href={l.url} rel={l.external ? 'noopener' : undefined}>{l.label}</a></li>)}</ul>
+        </nav>
+      ))}
+    </div>
+    <div class="legal">
+      <p>{C19_LEGAL}</p>
+      <p id="built" data-version={build.version} data-built={build.builtAt}>{C20_BUILT(build.version, fmtStamp(build.builtAt))}</p>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,50 @@
+name: Deploy
+
+# Rebuilds and deploys to GitHub Pages: on every push to main, daily at 06:10 UTC (after the
+# engine's 05:23 UTC canary), and by hand. Deploys only if every gate passes.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '10 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+    outputs:
+      origin: ${{ steps.pages.outputs.origin }}
+      base_path: ${{ steps.pages.outputs.base_path }}
+    steps:
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
+
+  build:
+    needs: config
+    uses: ./.github/workflows/build.yml
+    with:
+      site_url: ${{ needs.config.outputs.origin }}
+      site_base: ${{ needs.config.outputs.base_path }}/
+      pages: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

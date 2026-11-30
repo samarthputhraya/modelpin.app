@@ -1,0 +1,74 @@
+/* Design tokens (design spec section 5). Light theme only at launch. */
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../fonts/geist-mono.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --cream: #fbf6f0;
+  --cream-2: #f6eee5;
+  --white: #ffffff;
+  --peach: linear-gradient(160deg, #ffeadc 0%, #ffd9c2 55%, #ffcfb2 100%);
+  --ink: #1d1d1f;
+  --text-2: #3a3a3c;
+  --grey: #6e6e73;
+  --grey-large: #86868b; /* only at 24 px and up */
+  --hair: #e9e1d7;
+  --panel-text: #4d3a2c;
+  --panel-caption: #7a5a43;
+  --reg: #b0102a;
+  --reg-bg: #fde6ea;
+  --reg-fill: #d61f3c;
+  --minor: #8a5300;
+  --minor-bg: #fdf0d8;
+  --minor-fill: #e3a008;
+  --same: #1f6f43;
+  --same-bg: #e2f4e8;
+  --same-fill: #0ea5a4;
+  --soon: #c8102e;
+  --focus: #0071e3;
+  --term-bg: #15151a;
+  --term-text: #f2f2f4;
+  --term-dim: #9a9aa3;
+  --term-reg: #ff6b81;
+  --term-minor: #f5c25a;
+  --chip: #f0ece7;
+
+  /* type: 7 sizes (desktop / phone) */
+  --fs-1: 60px;
+  --fs-2: 48px;
+  --fs-3: 34px;
+  --fs-4: 21px;
+  --fs-5: 17px;
+  --fs-6: 15px;
+  --fs-7: 13px;
+  --sans: 'Inter', -apple-system, system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, monospace;
+
+  /* space */
+  --pad: 56px;
+  --section: 128px;
+  --max: 1312px;
+
+  --shadow: 0 2px 6px rgba(73, 49, 25, 0.05), 0 18px 50px rgba(73, 49, 25, 0.1);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --fs-1: 40px;
+    --fs-2: 32px;
+    --fs-3: 26px;
+    --pad: 20px;
+    --section: 84px;
+  }
+}

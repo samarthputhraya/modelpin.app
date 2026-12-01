@@ -28,5 +28,20 @@ export function pageFor(id: string): RegistryPage | undefined {
 
 export const modelPath = (vendor: string, slug: string): string => `/registry/${vendor}/${slug}/`;
 
+/** Registry order: upcoming shutdowns soonest first, then undated, then past shutdowns newest first. */
+export function byShutdown(list: Entry[]): Entry[] {
+  const rank = (e: Entry) => (e.daysLeft === null ? 1 : e.daysLeft >= 0 ? 0 : 2);
+  return [...list].sort((a, b) => {
+    const r = rank(a) - rank(b);
+    if (r) return r;
+    if (rank(a) === 0) return a.daysLeft! - b.daysLeft! || a.id.localeCompare(b.id);
+    if (rank(a) === 2) return b.daysLeft! - a.daysLeft! || a.id.localeCompare(b.id);
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/** The newest read date among entries. */
+export const newestRead = (list: Entry[]): string => list.map((e) => e.fetchedAt).sort().at(-1)!;
+
 /** A days-left value is "soon" at 30 days or fewer (spec 5.1, --soon). */
 export const isSoon = (days: number | null): boolean => days !== null && days >= 0 && days <= 30;

@@ -2,7 +2,7 @@
 // One page per registry entry and one per alias (decisions C3, U3, U4, S6).
 import Base from '../../../layouts/Base.astro';
 import {
-  CHECK_ON, C13_NO_REPLACEMENT, C33_SHORT, L, c13When, modelAnswer, modelTitle,
+  CHECK_ON, C13_NO_REPLACEMENT, C13_READ, C33_SHORT, L, c13When, modelAnswer, modelTitle,
 } from '../../../lib/copy';
 import { absolute, build, byId, fmtDate, href, isSoon, modelPath, pageFor, registry } from '../../../lib/site';
 import { LINKS } from '../../../lib/links';
@@ -37,7 +37,8 @@ const jsonLd = [{
   itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: absolute(c.path, Astro.site) })),
 }];
 ---
-<Base title={modelTitle(id, e.retiredAt)} description={description} path={path} current={L.registry} jsonLd={jsonLd}>
+<Base title={modelTitle(id, e.retiredAt)} description={description} path={path} current={L.registry} jsonLd={jsonLd}
+  ogTitle={id} ogLine={`${L.shutdown}: ${e.retiredAt ? fmtDate(e.retiredAt) : L.none}. ${C13_READ(e.fetchedAt, e.sourceHost ?? '')}.`}>
   <article class="wrap model" data-entry={e.id} data-alias={page.alias ? 'true' : 'false'}>
     <nav class="crumbs" aria-label={L.breadcrumb}>
       <ol>

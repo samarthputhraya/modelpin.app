@@ -4,7 +4,7 @@ import interUrl from '../fonts/inter.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { absolute, href } from '../lib/site';
-import { L } from '../lib/copy';
+import { C2_HEADLINE, FEED_TITLE, L, SHORT_LINE } from '../lib/copy';
 
 interface Props {
   title: string;
@@ -13,9 +13,13 @@ interface Props {
   path: string;
   current?: string;
   jsonLd?: object[];
+  /** the social image's title and data line (spec section 4); scripts/og.mjs renders it */
+  ogTitle?: string;
+  ogLine?: string;
 }
-const { title, description, path, current, jsonLd = [] } = Astro.props;
+const { title, description, path, current, jsonLd = [], ogTitle = C2_HEADLINE, ogLine = SHORT_LINE } = Astro.props;
 const canonical = absolute(path, Astro.site);
+const ogImage = absolute(`/og${path === '/' ? '/home' : path.replace(/\/$/, '')}.png`, Astro.site);
 
 // Content security policy by meta tag (decision H5): everything from this origin, nothing inline
 // except JSON-LD data blocks, which browsers never execute.
@@ -49,6 +53,13 @@ const csp = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${ogTitle} ${ogLine}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="modelpin:og" content={JSON.stringify({ title: ogTitle, line: ogLine })} />
+    <link rel="alternate" type="application/atom+xml" title={FEED_TITLE} href={href('/feeds/retirements.xml')} />
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
   </head>
   <body>

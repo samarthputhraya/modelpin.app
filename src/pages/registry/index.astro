@@ -1,0 +1,34 @@
+---
+import Base from '../../layouts/Base.astro';
+import RegistryTable from '../../components/RegistryTable.astro';
+import Filter from '../../components/Filter.astro';
+import { C12_REST, L, REGISTRY_DESC, REGISTRY_FRESH, REGISTRY_HEAD, REGISTRY_TITLE } from '../../lib/copy';
+import { absolute, build, href, registry } from '../../lib/site';
+
+const [oldest, newest] = registry.fetchedRange;
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: REGISTRY_TITLE.replace(/ \| Modelpin$/, ''),
+  description: REGISTRY_DESC(registry.counts.entries),
+  url: absolute('/registry/', Astro.site),
+  license: 'https://www.apache.org/licenses/LICENSE-2.0',
+  creator: { '@type': 'Person', name: 'Samartha Puthraya' },
+  dateModified: newest,
+  temporalCoverage: `${oldest}/${newest}`,
+  distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: absolute('/registry.json', Astro.site) }],
+}];
+---
+<Base title={REGISTRY_TITLE} description={REGISTRY_DESC(registry.counts.entries)} path="/registry/" current={L.registry}
+  jsonLd={jsonLd} ogTitle={REGISTRY_HEAD} ogLine={REGISTRY_FRESH(build.version, oldest, newest)}>
+  <div class="wrap reg-page">
+    <h1 class="h-1 two">{REGISTRY_HEAD} <span class="g">{C12_REST}</span></h1>
+    <p class="fresh">{REGISTRY_FRESH(build.version, oldest, newest)}</p>
+    <p class="machine">
+      <a href={href('/registry.json')}>{L.json}</a>
+      <a href={href('/feeds/retirements.xml')}>{L.feed}</a>
+    </p>
+    <Filter vendors={true} />
+    <RegistryTable entries={registry.entries} caption={REGISTRY_HEAD} />
+  </div>
+</Base>

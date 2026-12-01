@@ -1,0 +1,49 @@
+---
+import Base from '../../../layouts/Base.astro';
+import RegistryTable from '../../../components/RegistryTable.astro';
+import Filter from '../../../components/Filter.astro';
+import { C12_REST, L, REGISTRY_FRESH, VENDOR_DESC, VENDOR_HEAD, VENDOR_SOURCES, vendorTitle } from '../../../lib/copy';
+import { absolute, build, fmtDate, href, registry } from '../../../lib/site';
+
+export function getStaticPaths() {
+  return registry.vendors.map((v) => ({ params: { vendor: v.id }, props: { vendor: v } }));
+}
+const { vendor } = Astro.props;
+const entries = registry.entries.filter((e) => e.vendor === vendor.id);
+const reads = entries.map((e) => e.fetchedAt).sort();
+const oldest = reads[0];
+const newest = reads[reads.length - 1];
+// each vendor page the dates were read from, with the latest day it was read
+const latest = new Map<string, string>();
+for (const e of entries) {
+  if (e.fetchedAt > (latest.get(e.sourceUrl) ?? '')) latest.set(e.sourceUrl, e.fetchedAt);
+}
+const sources = [...latest];
+const path = `/registry/${vendor.id}/`;
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: L.registry, item: absolute('/registry/', Astro.site) },
+    { '@type': 'ListItem', position: 2, name: vendor.name, item: absolute(path, Astro.site) },
+  ],
+}];
+---
+<Base title={vendorTitle(vendor.name)} description={VENDOR_DESC(vendor.name, entries.length)} path={path} current={L.registry}
+  jsonLd={jsonLd} ogTitle={VENDOR_HEAD(vendor.name)} ogLine={REGISTRY_FRESH(build.version, oldest, newest)}>
+  <div class="wrap reg-page">
+    <nav class="crumbs" aria-label={L.breadcrumb}>
+      <ol><li><a href={href('/registry/')}>{L.registry}</a></li><li aria-current="page">{vendor.name}</li></ol>
+    </nav>
+    <h1 class="h-1 two">{VENDOR_HEAD(vendor.name)} <span class="g">{C12_REST}</span></h1>
+    <p class="fresh">{REGISTRY_FRESH(build.version, oldest, newest)}</p>
+    <Filter vendors={false} />
+    <RegistryTable entries={entries} showVendor={false} caption={VENDOR_HEAD(vendor.name)} />
+    <section class="sources" aria-labelledby="sources">
+      <h2 id="sources" class="h-3">{VENDOR_SOURCES}</h2>
+      <ul>
+        {sources.map(([url, read]) => <li><a href={url} rel="noopener">{url.replace(/^https:\/\//, '')}</a>, {L.read.toLowerCase()} <time datetime={read}>{fmtDate(read)}</time></li>)}
+      </ul>
+    </section>
+  </div>
+</Base>

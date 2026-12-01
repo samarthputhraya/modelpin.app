@@ -1,0 +1,24 @@
+---
+// Paid migration check (ADR-0056): no price on the page. C22 is a fixed line with a build test
+// (gates/static.mjs paid()); the page is not built after the shutdown date it names.
+import Base from '../layouts/Base.astro';
+import { C21, C22, C22_FACTS, C23, C24, C25, C26, C26_BUTTON, C27, T } from '../lib/copy';
+import { build } from '../lib/site';
+
+export function getStaticPaths() {
+  // ADR-0056: after the shutdown the offer is spent; a new wave needs a new ADR and new copy
+  return build.buildDate <= C22_FACTS.date ? [{ params: { paid: 'paid-check' } }] : [];
+}
+---
+<Base title={T.paid} description={C23.split('. ')[0] + '.'} path="/paid-check/" ogTitle={C21} ogLine={C25}>
+  <article class="wrap prose">
+    <h1 class="h-1">{C21}</h1>
+    <p class="callout">{C22}</p>
+    <p>{C23}</p>
+    <p>{C24}</p>
+    <p>{C25}</p>
+    <p>{C26}</p>
+    <p><a class="pill" href="mailto:contact@modelpin.app">{C26_BUTTON}</a></p>
+    <p class="fine-p">{C27}</p>
+  </article>
+</Base>

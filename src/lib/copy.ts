@@ -175,6 +175,57 @@ export const modelTitle = (id: string, retiredAt: string | null) =>
 export const vendorTitle = (vendor: string) => `${vendor} model retirement dates | Modelpin`;
 export const CHECK_ON = (id: string) => `Check your app on ${id}`;
 
+// ---- Slice 6 pages. NEW lines (not in the reviewed copy file) are marked NEW: the owner approves
+// them on the preview before launch; the canary text is the published canary page's, verbatim. ----
+export const T = {
+  about: 'About | Modelpin',
+  paid: 'Paid migration check | Modelpin',
+  security: 'Security | Modelpin',
+  privacy: 'Privacy | Modelpin',
+  legal: 'Legal | Modelpin',
+  a11y: 'Accessibility | Modelpin',
+  canary: 'Daily canary | Modelpin',
+  notFound: 'Page not found | Modelpin',
+};
+export const H = { about: 'About.', security: 'Security.', privacy: 'Privacy.', legal: 'Legal.', a11y: 'Accessibility.', canary: 'Modelpin daily canary.' }; // NEW headings
+export const CANARY_TEXT = [
+  "Every day, each model below is replayed on Modelpin's open example suite (examples/suite, every scenario 5 times) and compared with a recording of the same model made on the baseline date shown.",
+  'A flag means the model behaved differently from its own earlier recording: either its host changed what the model does under the same name, or Modelpin raised a false alarm. Both are published here. This page measures change, not quality, and ranks no model.',
+  "Compared: tool calls, refusals and the suite's text checks. Not compared: meaning, because no judge model runs here, so an answer that says something different in the same shape would not be flagged.",
+  'Free-tier hosts; the reports carry every setting.',
+];
+/** NEW: the canary's generated summary line (decision C6). */
+export const CANARY_SUMMARY = (n: number, first: string, last: string, models: number, results: Record<string, number>) =>
+  `${n} runs from ${fmtDate(first)} to ${fmtDate(last)} on ${models} models: ${Object.entries(results).map(([k, v]) => `${v} ${k}`).join(', ')}.`;
+export const CANARY_COLS = ['Date (UTC)', 'Model', 'Host', 'Baseline', 'Result', 'Scenarios', 'Modelpin', 'Reports'];
+export const CANARY_REPORT = ['report', 'plain English'];
+export const CANARY_RAW = 'All runs as JSON';
+export const COUNT_WORDS: Record<string, string> = { unchanged: 'no change', changed_minor: 'minor', regression: 'regression', could_not_measure: 'could not measure' };
+export const LEGAL_LICENCE = // NEW, from C19 and decision T1
+  "The Modelpin code (the CLI, engine, registry, Reports and the GitHub Action) is Apache-2.0, and so is this site's code. This site's text and design are copyright 2026 Samartha Puthraya, and the wordmark is not licensed for reuse.";
+export const C36_SOURCE = 'Source: docs.github.com, "What is GitHub Pages", Data collection, read 1 Dec 2026.'; // NEW, the C36 source
+export const CONTACT_LINE = 'Questions about this page: contact@modelpin.app.'; // NEW
+export const SECURITY_REPORT = 'Report a vulnerability'; // NEW
+export const SECURITY_POLICY = 'The security policy (SECURITY.md)'; // NEW
+export const A11Y_GAPS = // NEW, asked for by the claims review (C38)
+  'Automated checks cover only part of WCAG 2.2 AA. The manual keyboard and screen-reader pass (NVDA on Windows, VoiceOver on iOS) is not done yet. The 3D balance is described in text beside it; the scene itself cannot be explored with a screen reader.';
+export const A11Y_CONTACT = 'Found a barrier? Email contact@modelpin.app and name the page.'; // NEW
+export const A11Y_COLS = ['Check', 'What it measures', 'Result'];
+export const A11Y_CHECKS: Record<string, string> = { // NEW, read by scripts/a11y_results.mjs
+  probe: 'Contrast, keyboard focus, names and headings, tap targets, overflow at 320 and 390 px, motion and type sizes, on sample pages',
+  lighthouse: 'Lighthouse accessibility, performance, best practices and SEO: 95 or more on mobile and desktop',
+  'html-validate': 'Valid HTML, including its WCAG rules, on every page',
+  weight: 'Page weight and script budgets on every page',
+  balance: 'The balance: keyboard selection, the announced verdict, one cycle then stop, reduced motion',
+  filter: 'The registry filter and its empty state',
+};
+export const A11Y_RESULT = (n: number, at: string) => `Passed, ${at.slice(0, 10)}`; // NEW
+export const NOT_FOUND = "This page doesn't exist."; // spec 6
+export const NOT_FOUND_SEARCH = 'Look up a model id in the registry'; // NEW
+export const NOT_FOUND_GO = 'Search'; // NEW
+export const ABOUT_DISCUSS = 'GitHub Discussions'; // NEW link labels
+export const ABOUT_EMAIL = 'contact@modelpin.app';
+
 // ---- Labels (interface words; approved with the preview) ----
 export const L = {
   skip: 'Skip to content',
@@ -200,6 +251,10 @@ export const L = {
   read: 'Read',
   note: 'Registry note',
   quickstart: 'Quickstart',
+  homeLink: 'Home',
+  privacy: 'Privacy',
+  legal: 'Legal',
+  a11y: 'Accessibility',
   none: 'None announced',
   copied: 'Copied',
   balanceAlt: "A balance weighing 5 runs of today's model against 5 runs of the new model, scenario by scenario.",

@@ -229,6 +229,36 @@ export async function home() {
   return errors;
 }
 
+/** C22 and ADR-0056/0054: the paid check's fixed line matches the registry; security says nothing pending. */
+export async function pages() {
+  const errors = [];
+  const copy = await import('../src/lib/copy.ts');
+  const reg = JSON.parse(read(path.join(GEN, 'registry.json')));
+  const build = JSON.parse(read(path.join(GEN, 'build.json')));
+  const f = path.join(DIST, 'paid-check', 'index.html');
+  const live = build.buildDate <= copy.C22_FACTS.date;
+  if (live !== fs.existsSync(f)) errors.push(`paid check: built=${fs.existsSync(f)} on ${build.buildDate}, offer date ${copy.C22_FACTS.date}`);
+  if (live) {
+    const wave = reg.entries.filter((e) => e.vendor === 'openai' && e.retiredAt === copy.C22_FACTS.date && !e.modality).map((e) => e.id).sort();
+    if (JSON.stringify(wave) !== JSON.stringify([...copy.C22_FACTS.ids].sort())) errors.push(`C22: the registry's OpenAI shutdowns on ${copy.C22_FACTS.date} are ${wave.join(', ')}`);
+    for (const id of copy.C22_FACTS.ids) {
+      const e = reg.entries.find((x) => x.id === id);
+      if (!e || e.replacementId !== copy.C22_FACTS.replacement) errors.push(`C22: ${id} no longer names ${copy.C22_FACTS.replacement}`);
+    }
+    if (/\d+\s*(USD|EUR|\$|€|£)|\$\s*\d/.test(text(read(f)))) errors.push('ADR-0056: the paid-check page shows a price');
+  }
+  const sec = path.join(DIST, 'security', 'index.html');
+  if (fs.existsSync(sec) && /advisor(y|ies) (is|are) (pending|coming)|0\.5\.8|audit|GHSA-|unfixed|pending fix/i.test(text(read(sec)))) errors.push('ADR-0054: the security page mentions a pending fix or audit');
+  const txt = path.join(DIST, '.well-known', 'security.txt');
+  if (!fs.existsSync(txt)) errors.push('missing /.well-known/security.txt');
+  else {
+    const exp = (read(txt).match(/^Expires: (.+)$/m) || [])[1];
+    const days = (Date.parse(exp) - Date.parse(build.buildDate)) / 86400000;
+    if (!(days > 0 && days <= 180)) errors.push(`security.txt Expires ${exp} is not within 180 days of the build`);
+  }
+  return errors;
+}
+
 /** C13 wording cases and other copy rules, run against the real copy module. */
 export async function unit() {
   const errors = [];

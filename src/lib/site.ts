@@ -3,8 +3,9 @@
 import build from '../data/generated/build.json';
 import registry from '../data/generated/registry.json';
 import demo from '../data/generated/demo.json';
+import canary from '../data/generated/canary.json';
 
-export { build, registry, demo };
+export { build, registry, demo, canary };
 
 export type Entry = (typeof registry.entries)[number];
 export type RegistryPage = (typeof registry.pages)[number];

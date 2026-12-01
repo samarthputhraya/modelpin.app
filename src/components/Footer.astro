@@ -1,6 +1,6 @@
 ---
 import Wordmark from './Wordmark.astro';
-import { FOOTER, LINKS } from '../lib/links';
+import { FOOTER, LEGAL_LINKS, LINKS } from '../lib/links';
 import { C18_TAGLINE, C19_LEGAL, C20_BUILT, L } from '../lib/copy';
 import { build, fmtStamp } from '../lib/site';
 ---
@@ -17,7 +17,7 @@ import { build, fmtStamp } from '../lib/site';
       ))}
     </div>
     <div class="legal">
-      <p>{C19_LEGAL}</p>
+      <p>{C19_LEGAL} {LEGAL_LINKS.map((l) => <a href={l.url}>{l.label}</a>)}</p>
       <p id="built" data-version={build.version} data-built={build.builtAt}>{C20_BUILT(build.version, fmtStamp(build.builtAt))}</p>
     </div>
   </div>

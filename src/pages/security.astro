@@ -1,0 +1,14 @@
+---
+// C37: private reporting and the acknowledgement aim; nothing about pending fixes (ADR-0054).
+import Base from '../layouts/Base.astro';
+import { C37, H, SECURITY_POLICY, SECURITY_REPORT, T } from '../lib/copy';
+import { build } from '../lib/site';
+---
+<Base title={T.security} description={C37} path="/security/" ogTitle={H.security} ogLine={C37}>
+  <article class="wrap prose">
+    <h1 class="h-1">{H.security}</h1>
+    <p class="lead-p">{C37}</p>
+    <p><a class="pill" href={`${build.engineRepo}/security/advisories/new`} rel="noopener">{SECURITY_REPORT}</a></p>
+    <p><a href={`${build.engineAtTag}/SECURITY.md`} rel="noopener">{SECURITY_POLICY}</a></p>
+  </article>
+</Base>

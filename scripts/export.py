@@ -168,6 +168,23 @@ def main() -> None:
         },
     )
     write("registry.json", registry(raw_registry, today))
+    # the daily canary's results, from the engine's gh-pages branch (decision T2)
+    canary = json.loads(git(engine, "show", "origin/gh-pages:canary/results.json"))
+    runs = sorted(canary["runs"], key=lambda r: (r["date"], r["model"]), reverse=True)
+    write(
+        "canary.json",
+        {
+            "runs": runs,
+            "first": runs[-1]["date"],
+            "last": runs[0]["date"],
+            "models": sorted({r["model"] for r in runs}),
+            "results": {
+                k: sum(1 for r in runs if r["result"] == k)
+                for k in sorted({r["result"] for r in runs})
+            },
+            "pagesBase": "https://samarthputhraya.github.io/Modelpin/",
+        },
+    )
     # the shipped file, byte for byte, for /registry.json
     (OUT / "registry-shipped.json").write_text(raw_registry, encoding="utf-8")
     print(f"exported modelpin {tag} ({commit[:7]}) for build date {today}")

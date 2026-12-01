@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { C34, C35, C36, C36_SOURCE, CONTACT_LINE, H, T } from '../lib/copy';
+---
+<Base title={T.privacy} description={C34} path="/privacy/" ogTitle={H.privacy} ogLine={C34}>
+  <article class="wrap prose">
+    <h1 class="h-1">{H.privacy}</h1>
+    <p class="lead-p">{C34}</p>
+    <p>{C35}</p>
+    <p>{C36} <span class="cite-i">{C36_SOURCE}</span></p>
+    <p>{CONTACT_LINE}</p>
+  </article>
+</Base>

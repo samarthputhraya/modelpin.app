@@ -1,0 +1,40 @@
+---
+// The daily canary (decision C6), generated from the engine's gh-pages canary/results.json.
+import Base from '../layouts/Base.astro';
+import { CANARY_COLS, CANARY_RAW, CANARY_REPORT, CANARY_SUMMARY, CANARY_TEXT, COUNT_WORDS, H, T } from '../lib/copy';
+import { canary, fmtDate } from '../lib/site';
+const [cDate, cModel, cHost, cBase, cResult, cScen, cVersion, cReports] = CANARY_COLS;
+const [reportLabel, plainLabel] = CANARY_REPORT;
+const summary = CANARY_SUMMARY(canary.runs.length, canary.first, canary.last, canary.models.length, canary.results);
+const counts = (c: Record<string, number>) => Object.entries(c).map(([k, v]) => `${v} ${COUNT_WORDS[k] ?? k}`).join(', ');
+---
+<Base title={T.canary} description={CANARY_TEXT[0]} path="/canary/" ogTitle={H.canary} ogLine={summary}>
+  <article class="wrap prose wide">
+    <h1 class="h-1">{H.canary}</h1>
+    {CANARY_TEXT.map((p) => <p>{p}</p>)}
+    <p class="fresh">{summary} <a href={`${canary.pagesBase}canary/results.json`} rel="noopener">{CANARY_RAW}</a></p>
+    <div class="table-wrap">
+      <table class="reg canary">
+        <caption class="vh">{H.canary}</caption>
+        <thead><tr><th scope="col">{cDate}</th><th scope="col">{cModel}</th><th scope="col">{cHost}</th><th scope="col">{cBase}</th><th scope="col">{cResult}</th><th scope="col">{cScen}</th><th scope="col">{cVersion}</th><th scope="col">{cReports}</th></tr></thead>
+        <tbody>
+          {canary.runs.map((r) => (
+            <tr>
+              <th scope="row"><time datetime={r.date}>{fmtDate(r.date)}</time></th>
+              <td data-label={cModel} class="mono">{r.model}</td>
+              <td data-label={cHost}>{r.provider}</td>
+              <td data-label={cBase}><time datetime={r.baseline_date}>{fmtDate(r.baseline_date)}</time></td>
+              <td data-label={cResult}>{r.result}</td>
+              <td data-label={cScen}>{counts(r.counts)}</td>
+              <td data-label={cVersion}>{r.modelpin_version}</td>
+              <td data-label={cReports}>
+                {r.report ? <a href={canary.pagesBase + r.report} rel="noopener">{reportLabel}</a> : null}
+                {r.plain_report ? <a href={canary.pagesBase + r.plain_report} rel="noopener">{plainLabel}</a> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</Base>

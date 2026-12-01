@@ -155,6 +155,25 @@ table.reg td a { color: var(--text-2); }
 .sources li + li { margin-top: 8px; }
 .sources a { overflow-wrap: anywhere; }
 
+/* ---- prose pages (about, paid check, security, privacy, legal, accessibility, canary, 404) ---- */
+.prose { padding-top: 64px; max-width: calc(48em + 2 * var(--pad)); }
+.prose.wide { max-width: var(--max); }
+.prose h1 { margin-bottom: 28px; }
+.prose p { margin-top: 18px; max-width: 46em; }
+.prose .lead-p { font: 700 var(--fs-4)/1.35 var(--sans); letter-spacing: -0.02em; }
+.prose .callout { background: var(--white); border-radius: 24px; padding: 24px 28px; }
+.prose .fine-p, .prose .cite-i { font-size: var(--fs-6); color: var(--text-2); }
+.prose .links { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.prose .links a, .prose p > a:not(.pill) { padding: 4px 0; }
+.prose .pill { margin-top: 4px; }
+.gate-results table { margin-top: 24px; width: 100%; border-collapse: collapse; background: var(--white); border-radius: 24px; overflow: hidden; font-size: var(--fs-6); }
+.gate-results th, .gate-results td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--hair); }
+.gate-results thead th { font-size: var(--fs-7); color: var(--text-2); }
+.canary td a + a { margin-left: 12px; }
+table.canary th[scope='row'] { min-width: 8em; }
+.nf { margin-top: 8px; }
+.legal a { margin-left: 14px; padding: 4px 0; }
+
 /* ---- home ---- */
 .banner { background: var(--ink); color: #fff; font-size: var(--fs-7); }
 .banner p { padding-top: 10px; padding-bottom: 10px; text-align: center; }

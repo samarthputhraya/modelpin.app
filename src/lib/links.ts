@@ -2,6 +2,10 @@
 // document in the engine repository at the release tag, so no link is ever broken; when a slice
 // builds the page, its entry here switches to the local path.
 import { build, href } from './site';
+import { C22_FACTS } from './copy';
+
+/** the paid-check page exists until the shutdown it is about (ADR-0056) */
+export const paidOn = build.buildDate <= C22_FACTS.date;
 
 const tagDoc = (path: string) => `${build.engineAtTag}/${path}`;
 
@@ -27,8 +31,13 @@ export const LINKS = {
   reports: remote('Reports', `${build.engineRepo}/tree/${build.tag}/docs/reports`),
   changelog: remote('Changelog', tagDoc('CHANGELOG.md')),
   howItDecides: remote('How a check decides', tagDoc('docs/how-it-works.md')),
-  canary: remote('Daily canary', 'https://samarthputhraya.github.io/Modelpin/canary/'),
-  security: remote('Security', tagDoc('SECURITY.md')),
+  canary: local('Daily canary', '/canary/'),
+  security: local('Security', '/security/'),
+  about: local('About', '/about/'),
+  paid: local('Paid migration check', '/paid-check/'),
+  privacy: local('Privacy', '/privacy/'),
+  legal: local('Legal', '/legal/'),
+  a11y: local('Accessibility', '/accessibility/'),
 } satisfies Record<string, NavLink>;
 
 export const HEADER = [LINKS.registry, LINKS.docs, LINKS.reports, LINKS.method, LINKS.changelog];
@@ -37,5 +46,7 @@ export const FOOTER: { head: string; links: NavLink[] }[] = [
   { head: 'Product', links: [LINKS.quickstart, LINKS.action, LINKS.cli] },
   { head: 'Registry', links: [LINKS.all, LINKS.openai, LINKS.anthropic, LINKS.google] },
   { head: 'Evidence', links: [LINKS.method, LINKS.reports, LINKS.canary] },
-  { head: 'Project', links: [LINKS.security, LINKS.changelog] },
+  { head: 'Project', links: [LINKS.about, ...(paidOn ? [LINKS.paid] : []), LINKS.security, LINKS.changelog] },
 ];
+
+export const LEGAL_LINKS = [LINKS.privacy, LINKS.legal, LINKS.a11y];

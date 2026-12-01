@@ -24,6 +24,8 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "data" / "generated"
 ENGINE_URL = "https://github.com/samarthputhraya/modelpin.git"
+#: Every id and alias in the registry today matches this (100 models at v0.5.7).
+ID_SHAPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@+-]*")
 ENGINE_WEB = "https://github.com/samarthputhraya/modelpin"
 VENDORS = {"openai": "OpenAI", "anthropic": "Anthropic", "google": "Google"}
 TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
@@ -96,6 +98,13 @@ def registry(raw: str, today: dt.date) -> dict:
         for field in ("source_url", "fetched_at", "notes"):
             if not m.get(field):
                 sys.exit(f"{m['id']} has no {field}; every page must show it")
+        # Registry text is data (security assessment 2026-12, W-03): an id becomes a URL path and
+        # JSON-LD, and a source becomes a link, so both are held to a strict shape here.
+        for name in [m["id"], *(m.get("aliases") or []), m.get("replacement_id") or "x"]:
+            if not ID_SHAPE.fullmatch(name):
+                sys.exit(f"model id or alias {name!r} has characters a page path cannot hold")
+        if urlparse(m["source_url"]).scheme not in ("https", "http"):
+            sys.exit(f"{m['id']} source_url is not an http(s) URL; it would become a live link")
         retired = m.get("retired_at")
         days = (dt.date.fromisoformat(retired) - today).days if retired else None
         e = {

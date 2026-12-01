@@ -6,6 +6,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { absolute, href } from '../lib/site';
 import { C2_HEADLINE, FEED_TITLE, L, SHORT_LINE } from '../lib/copy';
+import { jsonForScript } from '../lib/safe-html';
 
 interface Props {
   title: string;
@@ -73,7 +74,7 @@ const csp = [
     <link rel="alternate" type="application/atom+xml" title={FEED_TITLE} href={href('/feeds/retirements.xml')} />
     {feed && <link rel="alternate" type="application/atom+xml" title={feed.title} href={href(feed.path)} />}
     {twin && <link rel="alternate" type="text/markdown" href={href(twin)} />}
-    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={jsonForScript(d)} />)}
     {counting && <script is:inline defer src={href('/count.js')} data-goatcounter={`${COUNTER_HOST}/count`}></script>}
   </head>
   <body>

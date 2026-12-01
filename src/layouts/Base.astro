@@ -20,6 +20,9 @@ interface Props {
 }
 const { title, description, path, current, jsonLd = [], ogTitle = C2_HEADLINE, ogLine = SHORT_LINE } = Astro.props;
 const canonical = absolute(path, Astro.site);
+// ADR-0057: GoatCounter counts visits on the launch domain only; its host is the one third party.
+const COUNTER_HOST = 'https://modelpin.goatcounter.com';
+const counting = Astro.site?.origin === 'https://modelpin.app';
 const ogImage = absolute(`/og${path === '/' ? '/home' : path.replace(/\/$/, '')}.png`, Astro.site);
 
 // Content security policy by meta tag (decision H5): everything from this origin, nothing inline
@@ -28,9 +31,9 @@ const csp = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
-  "img-src 'self' data:",
+  `img-src 'self' data: ${COUNTER_HOST}`,
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self' ${COUNTER_HOST}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -66,6 +69,7 @@ const csp = [
     <meta name="modelpin:og" content={JSON.stringify({ title: ogTitle, line: ogLine })} />
     <link rel="alternate" type="application/atom+xml" title={FEED_TITLE} href={href('/feeds/retirements.xml')} />
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+    {counting && <script is:inline defer src={href('/count.js')} data-goatcounter={`${COUNTER_HOST}/count`}></script>}
   </head>
   <body>
     <a class="skip" href="#main">{L.skip}</a>

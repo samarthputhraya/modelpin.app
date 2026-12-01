@@ -187,7 +187,8 @@ export function weight() {
     const h = read(f);
     const sp = sitePath(f);
     const js = new Set();
-    for (const m of h.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)) { const t = toFile(m[1]); if (t) jsClosure(t, js); }
+    // the visit counter (ADR-0057, under 1 KB) is the one script allowed on otherwise script-free pages
+    for (const m of h.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)) { if (m[1].endsWith('/count.js')) continue; const t = toFile(m[1]); if (t) jsClosure(t, js); }
     for (const m of h.matchAll(/<link\b[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)) { const t = toFile(m[1]); if (t) jsClosure(t, js); }
     const css = [...h.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => toFile(m[1])).filter(Boolean);
     const fonts = new Set();

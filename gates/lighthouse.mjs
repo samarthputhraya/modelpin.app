@@ -47,8 +47,9 @@ export async function lighthouse(urlFor, pages, outDir) {
       const slug = p.replace(/[^a-z0-9.-]+/gi, '_').replace(/^_|_$/g, '') || 'home';
       const out = path.join(outDir, `lh-${slug}-${preset}.json`);
       // performance varies run to run on shared machines: one retry before failing
+      const q2Fails = (x) => p === '/' && (!(x.tbt < 50) || x.cls > 0 || (preset === 'desktop' && !(x.lcp < 1500)));
       let r = await once(urlFor(p), preset, out);
-      if (!r || CATS.some((c) => r.scores[c] < LIGHTHOUSE_MIN)) r = await once(urlFor(p), preset, out);
+      if (!r || CATS.some((c) => r.scores[c] < LIGHTHOUSE_MIN) || q2Fails(r)) r = await once(urlFor(p), preset, out);
       if (!r) { errors.push(`${p} ${preset}: lighthouse did not run`); continue; }
       results.push({ page: p, preset, ...r.scores, lcp: r.lcp, cls: r.cls, tbt: r.tbt });
       if (p === '/' && !(r.tbt < 50)) errors.push(`/ ${preset}: TBT ${Math.round(r.tbt)} ms, budget 50 (Q2)`);

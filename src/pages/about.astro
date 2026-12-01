@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import { ABOUT_DISCUSS, ABOUT_EMAIL, C28, C29, C30, H, T } from '../lib/copy';
+import { ABOUT_DISCUSS, ABOUT_EMAIL, ABOUT_LINKEDIN, C28, C29, C30, H, T } from '../lib/copy';
+const [linkedinLabel, linkedinUrl] = ABOUT_LINKEDIN;
 import { build } from '../lib/site';
 ---
 <Base title={T.about} description={C28} path="/about/" ogTitle={H.about} ogLine={C28}>
@@ -12,6 +13,7 @@ import { build } from '../lib/site';
     <p class="links">
       <a href={`${build.engineRepo}/discussions`} rel="noopener">{ABOUT_DISCUSS}</a>
       <a href={`mailto:${ABOUT_EMAIL}`}>{ABOUT_EMAIL}</a>
+      <a href={linkedinUrl} rel="noopener me">{linkedinLabel}</a>
     </p>
   </article>
 </Base>

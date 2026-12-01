@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import Banner from '../components/Banner.astro';
+import OverlapPair from '../components/OverlapPair.astro';
+import BalancePanel from '../components/BalancePanel.astro';
+import TryCard from '../components/TryCard.astro';
+import Shelf from '../components/Shelf.astro';
+import Terminal from '../components/Terminal.astro';
+import Facts from '../components/Facts.astro';
+import { C14_PROOF, C15_BUTTON, C15_PROOF, C1_TITLE, C2_HEADLINE, C3_SENTENCE, C4_RETIRE, C4_TRY } from '../lib/copy';
+import { absolute, build, demo, fmtDate, href } from '../lib/site';
+import { LINKS } from '../lib/links';
+
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Modelpin',
+  description: C3_SENTENCE,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Windows, macOS, Linux',
+  softwareVersion: build.version,
+  license: 'https://www.apache.org/licenses/LICENSE-2.0',
+  url: absolute('/', Astro.site),
+  downloadUrl: `https://pypi.org/project/modelpin/${build.version}/`,
+}];
+---
+<Base title={C1_TITLE} description={C3_SENTENCE} path="/" jsonLd={jsonLd}>
+  <Banner slot="banner" />
+  <div class="wrap hero">
+    <h1 class="h-1 two">{C2_HEADLINE} <span class="g">{C3_SENTENCE}</span></h1>
+    <div class="act">
+      <a class="pill" href="#try">{C4_TRY}</a>
+      <a class="pill out" href={href('/registry/')}>{C4_RETIRE}</a>
+    </div>
+    <OverlapPair panelClass="hero-panel">
+      <BalancePanel slot="panel" />
+      <TryCard slot="card" />
+    </OverlapPair>
+  </div>
+
+  <Shelf />
+
+  <section class="wrap proof" aria-labelledby="proof-h">
+    <OverlapPair flip panelClass="term-panel">
+      <Fragment slot="card">
+        <h2 class="h-3" id="proof-h">{C14_PROOF}</h2>
+        <p>{C15_PROOF(demo.version, fmtDate(demo.capturedAt))}</p>
+        <a class="pill out wide" href={LINKS.howItDecides.url} rel="noopener">{C15_BUTTON}</a>
+      </Fragment>
+      <Terminal slot="panel" />
+    </OverlapPair>
+  </section>
+
+  <Facts />
+</Base>
+<script>
+  import '../scripts/home.ts';
+</script>

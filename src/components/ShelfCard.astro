@@ -1,0 +1,16 @@
+---
+import { C13_NO_REPLACEMENT, C13_READ, C13_REPLACEMENT, C13_VENDOR_DATE, c13When } from '../lib/copy';
+import { href, isSoon, modelPath, type Entry } from '../lib/site';
+interface Props { e: Entry }
+const { e } = Astro.props;
+---
+<a class="m" href={href(modelPath(e.vendor, e.id))}>
+  <span class:list={['when', { soon: isSoon(e.daysLeft) }]}>{c13When(e.daysLeft!, e.retiredAt!)}</span>
+  <h3>{e.id}</h3>
+  <span class="meta">{C13_VENDOR_DATE(e.vendorName, e.retiredAt!)}</span>
+  <span class="meta">{e.replacementId ? C13_REPLACEMENT(e.replacementId) : C13_NO_REPLACEMENT}</span>
+  <span class="foot">
+    <span>{C13_READ(e.fetchedAt, e.sourceHost ?? '')}</span>
+    <span class="chev" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#1d1d1f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+  </span>
+</a>

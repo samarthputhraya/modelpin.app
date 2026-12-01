@@ -1,0 +1,14 @@
+---
+import { C16_HEAD, C16_NOTE, C16_REST, C17_ACCOUNT, C17_COUNT, C17_LICENCE, C17_NEXT } from '../lib/copy';
+import { href, registry, upcomingText } from '../lib/site';
+const next = upcomingText()[0];
+const dated = registry.entries.filter((e) => !e.modality && e.retiredAt).length;
+const facts = [C17_LICENCE, C17_COUNT(dated), ...(next ? [C17_NEXT(next.retiredAt!, next.id)] : []), C17_ACCOUNT];
+---
+<section class="wrap facts-s" aria-labelledby="facts-h">
+  <h2 class="h-2 two" id="facts-h">{C16_HEAD} <span class="g">{C16_REST}</span></h2>
+  <p class="note-link"><a href={href('/privacy/')}>{C16_NOTE}</a></p>
+  <ul class="facts">
+    {facts.map(([lead, rest]) => <li><b>{lead}</b> <span>{rest}</span></li>)}
+  </ul>
+</section>

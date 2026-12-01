@@ -43,6 +43,7 @@ await gate('inline', S.inline);
 await gate('links', S.links);
 await gate('counts', S.counts);
 await gate('weight', S.weight);
+await gate('home', S.home);
 await gate('html-validate', () => {
   const cli = path.join(S.ROOT, 'node_modules', 'html-validate', 'bin', 'html-validate.mjs');
   const r = spawnSync(process.execPath, [cli, '--formatter', 'text', 'dist'], { cwd: S.ROOT, encoding: 'utf8' });

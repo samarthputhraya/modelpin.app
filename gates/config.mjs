@@ -3,6 +3,7 @@
 /** Pages the browser gates open: probe (Q5-Q13) and Lighthouse (Q1). Site paths, no base. */
 export const SAMPLES = {
   probe: [
+    '/',
     '/registry/',
     '/registry/anthropic/',
     '/registry/openai/gpt-4o-2024-08-06/', // deprecated, dated, replacement, alias
@@ -10,6 +11,7 @@ export const SAMPLES = {
     '/registry/anthropic/claude-opus-4-1-20250805/', // retired
   ],
   lighthouse: [
+    '/',
     '/registry/',
     '/registry/openai/',
     '/registry/openai/gpt-4o-2024-08-06/',
@@ -22,7 +24,7 @@ export const SAMPLES = {
  * Site paths that a later build slice creates. A link to one of these is allowed while it is
  * listed here; the launch slice requires this list to be empty.
  */
-export const PENDING = ['/'];
+export const PENDING = ['/privacy/'];
 
 /** Q3 budgets, compressed bytes. */
 export const BUDGET = {

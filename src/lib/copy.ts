@@ -87,13 +87,18 @@ export const C16_HEAD = 'Open source.';
 export const C16_REST =
   'Your key goes only to your model provider. The tool has no Modelpin server and sends no telemetry.';
 export const C16_NOTE = 'This website counts visits: see Privacy.';
-export const C17_LICENCE = ['Apache-2.0', 'CLI, engine, registry, Reports and the GitHub Action'];
+// C17 facts as [lead, rest]: the lead is set large, the two read as the reviewed sentence.
+export const C17_LICENCE = ['Apache-2.0:', 'CLI, engine, registry, Reports and the GitHub Action'];
 export const C17_COUNT = (n: number) => [
   String(n),
   'chat and text model ids with retirement dates, read from OpenAI, Anthropic and Google pages',
 ];
-export const C17_NEXT = (iso: string, id: string) => [fmtDate(iso), `Next shutdown we have recorded: ${fmtDate(iso)}, ${id}`];
-export const C17_ACCOUNT = ['No account', 'No Modelpin account to create. pip install and run.'];
+export const C17_NEXT = (iso: string, id: string) => ['Next shutdown we have recorded:', `${fmtDate(iso)}, ${id}`];
+export const C17_ACCOUNT = ['No Modelpin account to create.', 'pip install and run.'];
+
+/** E3 announcement bar: generated, shown only in the 14 days before a date with 3+ shutdowns. */
+export const BANNER = (n: number, iso: string) => `${n} models shut down on ${fmtDate(iso)}.`;
+export const BANNER_LINK = 'See which in the registry';
 
 // ---- Footer (C18-C20) ----
 export const C18_TAGLINE = 'Pin the behavior, not the model.';
@@ -196,6 +201,11 @@ export const L = {
   note: 'Registry note',
   quickstart: 'Quickstart',
   none: 'None announced',
+  copied: 'Copied',
+  previous: 'Previous models',
+  next: 'Next models',
+  scenarios: 'The five example scenarios',
+  terminal: 'Output of the last demo command',
   filter: 'Filter the registry',
   apply: 'Filter',
   vendor: 'Vendor',

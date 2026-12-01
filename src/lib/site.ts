@@ -2,8 +2,9 @@
 // written by scripts/export.py from the engine's release tag.
 import build from '../data/generated/build.json';
 import registry from '../data/generated/registry.json';
+import demo from '../data/generated/demo.json';
 
-export { build, registry };
+export { build, registry, demo };
 
 export type Entry = (typeof registry.entries)[number];
 export type RegistryPage = (typeof registry.pages)[number];
@@ -42,6 +43,22 @@ export function byShutdown(list: Entry[]): Entry[] {
 
 /** The newest read date among entries. */
 export const newestRead = (list: Entry[]): string => list.map((e) => e.fetchedAt).sort().at(-1)!;
+
+/** Text models (no image or audio modality) shutting down today or later, soonest first. */
+export const upcomingText = (): Entry[] =>
+  byShutdown(registry.entries.filter((e) => !e.modality && e.daysLeft !== null && e.daysLeft >= 0));
+
+/** E3: the first date within 14 days on which 3 or more registry entries shut down, if any. */
+export function wave(): { date: string; count: number } | null {
+  const counts = new Map<string, number>();
+  for (const e of registry.entries) {
+    if (e.retiredAt && e.daysLeft !== null && e.daysLeft >= 0 && e.daysLeft <= 14) {
+      counts.set(e.retiredAt, (counts.get(e.retiredAt) ?? 0) + 1);
+    }
+  }
+  const hit = [...counts].filter(([, n]) => n >= 3).sort(([a], [b]) => a.localeCompare(b))[0];
+  return hit ? { date: hit[0], count: hit[1] } : null;
+}
 
 /** A days-left value is "soon" at 30 days or fewer (spec 5.1, --soon). */
 export const isSoon = (days: number | null): boolean => days !== null && days >= 0 && days <= 30;

@@ -286,7 +286,14 @@ export async function probe(urlFor, pages, outDir) {
           if (m.sizes.length > 7) errors.push(`${at}: ${m.sizes.length} font sizes ${m.sizes.join(' ')} (Q13)`);
           if (m.families.length > 2) errors.push(`${at}: families ${m.families.join(', ')} (Q13)`);
           if (m.gradientText || m.blurBlobs || m.backdrop > 1) errors.push(`${at}: tells gradientText=${m.gradientText} blurBlobs=${m.blurBlobs} backdrop=${m.backdrop} (Q12)`);
-          if (m.runningAnimations) errors.push(`${at}: ${m.runningAnimations} running animations (Q10)`);
+          if (m.runningAnimations) {
+            // Q10 is about motion that keeps going. A hover or fade transition caught mid-flight
+            // ends within its 300-600 ms; sample again after 1.5 s and report what still runs.
+            await new Promise((r) => setTimeout(r, 1500));
+            const still = await tab.evalJs(() => document.getAnimations().filter((a) => a.playState === 'running')
+              .map((a) => `${a.effect?.target?.tagName?.toLowerCase() || '?'}.${String(a.effect?.target?.className || '').slice(0, 30)} ${a.transitionProperty || a.animationName || ''}`));
+            if (still.length) errors.push(`${at}: ${still.length} animations still running after 1.5 s: ${still.join(' ; ')} (Q10)`);
+          }
           if (m.cookies || m.storage) errors.push(`${at}: cookies or storage in use (Q4)`);
           if (v.mobile) {
             if (m.scrollWidth > m.innerWidth) errors.push(`${at}: overflow ${m.scrollWidth} > ${m.innerWidth}: ${m.overflowing.join(' ')} (Q9)`);

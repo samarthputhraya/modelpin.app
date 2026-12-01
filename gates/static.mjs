@@ -140,7 +140,8 @@ export function counts() {
     if (!h.includes(`<h1>${esc(p.slug)}</h1>`)) errors.push(`${p.slug}: h1 is not the id`);
   }
   // Q20: machine files. /registry.json is the shipped file, byte for byte.
-  for (const p of ['registry.json', 'feeds/retirements.xml', 'sitemap.xml', 'robots.txt']) {
+  for (const p of ['registry.json', 'feeds/retirements.xml', 'sitemap.xml', 'robots.txt', 'favicon.ico', 'site.webmanifest',
+    'brand/wordmark.svg', 'brand/icon.svg', 'brand/apple-touch-icon.png', 'brand/icon-192.png', 'brand/icon-512.png']) {
     if (!fs.existsSync(path.join(DIST, p))) errors.push(`missing /${p}`);
   }
   if (fs.existsSync(path.join(DIST, 'registry.json'))

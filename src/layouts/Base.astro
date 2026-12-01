@@ -49,7 +49,10 @@ const csp = [
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin="anonymous" />
     <meta name="theme-color" content="#fbf6f0" />
+    <link rel="icon" href={href('/favicon.ico')} sizes="48x48" />
     <link rel="icon" href={href('/brand/icon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={href('/brand/apple-touch-icon.png')} />
+    <link rel="manifest" href={href('/site.webmanifest')} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Modelpin" />
     <meta property="og:title" content={title} />

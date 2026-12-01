@@ -1,0 +1,15 @@
+---
+// C38. The results table is written in after the gates pass (scripts/a11y_results.mjs), so the
+// deployed page shows the checks that let this very build through.
+import Base from '../layouts/Base.astro';
+import { A11Y_CONTACT, A11Y_GAPS, C38, H, T } from '../lib/copy';
+---
+<Base title={T.a11y} description={C38} path="/accessibility/" ogTitle={H.a11y} ogLine={C38}>
+  <article class="wrap prose">
+    <h1 class="h-1">{H.a11y}</h1>
+    <p class="lead-p">{C38}</p>
+    <div class="gate-results" id="gate-results"><!--gate-results--></div>
+    <p>{A11Y_GAPS}</p>
+    <p>{A11Y_CONTACT}</p>
+  </article>
+</Base>

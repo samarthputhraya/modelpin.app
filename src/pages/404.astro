@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { L, NOT_FOUND, NOT_FOUND_GO, NOT_FOUND_SEARCH, T } from '../lib/copy';
+import { href } from '../lib/site';
+---
+<Base title={T.notFound} description={NOT_FOUND} path="/404.html" ogTitle={NOT_FOUND}>
+  <article class="wrap prose">
+    <h1 class="h-1">{NOT_FOUND}</h1>
+    <form class="filter nf" action={href('/registry/')} method="get" role="search">
+      <label class="f-q"><span>{NOT_FOUND_SEARCH}</span><input name="q" type="search" autocomplete="off" spellcheck="false" /></label>
+      <button type="submit" class="pill">{NOT_FOUND_GO}</button>
+    </form>
+    <p><a href={href('/')}>{L.homeLink}</a></p>
+  </article>
+</Base>

@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { ABOUT_DISCUSS, ABOUT_EMAIL, C28, C29, C30, H, T } from '../lib/copy';
+import { build } from '../lib/site';
+---
+<Base title={T.about} description={C28} path="/about/" ogTitle={H.about} ogLine={C28}>
+  <article class="wrap prose">
+    <h1 class="h-1">{H.about}</h1>
+    <p class="lead-p">{C28}</p>
+    <p>{C29}</p>
+    <p>{C30}</p>
+    <p class="links">
+      <a href={`${build.engineRepo}/discussions`} rel="noopener">{ABOUT_DISCUSS}</a>
+      <a href={`mailto:${ABOUT_EMAIL}`}>{ABOUT_EMAIL}</a>
+    </p>
+  </article>
+</Base>

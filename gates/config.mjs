@@ -4,6 +4,10 @@
 export const SAMPLES = {
   probe: [
     '/',
+    '/paid-check/',
+    '/canary/',
+    '/accessibility/',
+    '/404.html',
     '/registry/',
     '/registry/anthropic/',
     '/registry/openai/gpt-4o-2024-08-06/', // deprecated, dated, replacement, alias
@@ -24,7 +28,7 @@ export const SAMPLES = {
  * Site paths that a later build slice creates. A link to one of these is allowed while it is
  * listed here; the launch slice requires this list to be empty.
  */
-export const PENDING = ['/privacy/'];
+export const PENDING = [];
 
 /** Q3 budgets, compressed bytes. */
 export const BUDGET = {

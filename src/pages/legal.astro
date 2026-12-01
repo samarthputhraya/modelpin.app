@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { C31, C32, C33, H, LEGAL_LICENCE, T } from '../lib/copy';
+---
+<Base title={T.legal} description={C32} path="/legal/" ogTitle={H.legal} ogLine={C31}>
+  <article class="wrap prose">
+    <h1 class="h-1">{H.legal}</h1>
+    <p class="lead-p">{LEGAL_LICENCE}</p>
+    <p>{C31}</p>
+    <p>{C32}</p>
+    <p>{C33}</p>
+  </article>
+</Base>

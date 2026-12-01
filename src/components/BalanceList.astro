@@ -1,0 +1,13 @@
+---
+// Without JavaScript the balance stays a still; this lists all five example readouts (spec 7.2).
+import { C8, L } from '../lib/copy';
+---
+<ol class="readouts" aria-label={L.scenarios}>
+  {C8.map((s) => (
+    <li>
+      <span class="sc mono">{s.k}</span>
+      <span class={`vd ${s.c}`}>{s.v}</span>
+      <p>{s.ds}</p>
+    </li>
+  ))}
+</ol>

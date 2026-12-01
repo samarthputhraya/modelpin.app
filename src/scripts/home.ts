@@ -1,3 +1,5 @@
+import './balance.ts';
+
 // Homepage behavior: the copy button and the shelf's previous/next buttons. Both start hidden,
 // so a page without JavaScript shows selectable commands and a shelf that scrolls by itself.
 const copy = document.querySelector<HTMLButtonElement>('button.copy');

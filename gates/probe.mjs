@@ -238,7 +238,7 @@ export async function filterCheck(urlFor) {
       const rows = [...document.querySelectorAll('table.reg tbody tr')];
       const shown = () => rows.filter((x) => !x.hidden);
       const set = async (name, v) => { f.elements[name].value = v; f.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((ok) => setTimeout(ok, 50)); };
-      const out = { visibleForm: !f.hidden, total: rows.length };
+      const out = { visibleForm: f.classList.contains('ready') && getComputedStyle(f).visibility === 'visible', total: rows.length };
       await set('q', 'no-such-model-id');
       out.none = shown().length; out.emptyShown = !document.querySelector('.filter-empty').hidden;
       await set('q', 'gpt-4o');

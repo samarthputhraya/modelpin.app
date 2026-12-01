@@ -229,6 +229,18 @@ export const ABOUT_DISCUSS = 'GitHub Discussions'; // NEW link labels
 export const ABOUT_EMAIL = 'contact@modelpin.app';
 export const ABOUT_LINKEDIN = ['LinkedIn', 'https://www.linkedin.com/in/samarthputhraya/']; // owner, 2026-12-01
 
+// ---- Slice 5: docs, method, reports, changelog (rendered from the release). NEW lines. ----
+export const DOC_FROM = (source: string, version: string) => ['From', `at modelpin ${version}.`]; // "From <file> at modelpin 0.5.7."
+export const DOC_ON_PAGE = 'On this page';
+export const DOC_NAV_LABEL = 'Docs, method and reports';
+export const REPORTS_HEAD = 'Reports.';
+export const REPORTS_REST = 'Measurements from open suites, with the settings and the day they ran. Measurement and opinion, never a ranking.';
+export const REPORT_RUN = (date: string) => `Run ${date}.`;
+export const CHANGELOG_TITLE = 'Changelog';
+export const CHANGELOG_DESC = (version: string, date: string) => `Every released version of Modelpin, newest first. Latest: ${version}, ${date}.`;
+export const RELEASED = (date: string) => `Released ${date}.`;
+export const LLMS_INTRO = "Modelpin is an open-source CLI and GitHub Action. Its registry lists model retirement dates read from the vendors' own pages.";
+
 // ---- Labels (interface words; approved with the preview) ----
 export const L = {
   skip: 'Skip to content',
@@ -277,4 +289,6 @@ export const L = {
   colRead: 'Read from',
   feed: 'Atom feed of shutdown dates',
   json: 'The registry as JSON',
+  reportsFeed: 'Atom feed of Reports',
+  changelogFeed: 'Atom feed of releases',
 };

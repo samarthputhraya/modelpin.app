@@ -5,7 +5,7 @@ interface Props { vendors: boolean }
 const { vendors } = Astro.props;
 const statuses = [...new Set(registry.entries.map((e) => e.status))].sort();
 ---
-<form class="filter" role="search" aria-label={L.filter} hidden>
+<form class="filter" role="search" aria-label={L.filter}>
   <label class="f-q"><span>{L.search}</span><input name="q" type="search" placeholder={L.searchHint} autocomplete="off" spellcheck="false" /></label>
   {vendors && (
     <label><span>{L.vendor}</span>

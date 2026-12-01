@@ -1,6 +1,7 @@
 // Every page the site builds, for sitemap.xml, with a last-modified date taken from data.
 import { build, newestRead, registry, modelPath } from './site';
 import { C22_FACTS } from './copy';
+import docs from '../data/generated/docs.json';
 
 export type Route = { path: string; lastmod: string };
 
@@ -17,6 +18,10 @@ export function routes(): Route[] {
     out.push({ path: modelPath(p.vendor, p.slug), lastmod: registry.entries.find((e) => e.id === p.entry)!.fetchedAt });
   }
   for (const path of STATIC) out.push({ path, lastmod: build.buildDate });
+  for (const p of docs.pages) out.push({ path: p.path, lastmod: build.buildDate });
+  for (const r of docs.reports) out.push({ path: r.path, lastmod: r.runDate });
+  out.push({ path: '/reports/', lastmod: [...docs.reports].map((r) => r.runDate).sort().at(-1)! });
+  out.push({ path: '/changelog/', lastmod: docs.releases[0].date });
   if (build.buildDate <= C22_FACTS.date) out.push({ path: '/paid-check/', lastmod: build.buildDate });
   return out;
 }

@@ -1,0 +1,62 @@
+---
+// Docs, Method, Reports and Changelog pages (spec 6 "Docs layout"): a section nav (a <details>
+// on phones), the rendered document, and its "on this page" list.
+import Base from './Base.astro';
+import { DOC_FROM, DOC_ON_PAGE, DOC_NAV_LABEL } from '../lib/copy';
+import { build, href } from '../lib/site';
+import { docs, type Heading } from '../lib/markdown';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  source: string;
+  html: string;
+  headings: Heading[];
+  current: string;
+  twin?: string;
+  feed?: { title: string; path: string };
+  jsonLd?: object[];
+  ogLine?: string;
+  /** the <title>, when "<title> | Modelpin docs" would run too long */
+  pageTitle?: string;
+}
+const { title, description, path, source, html, headings, current, twin, feed, jsonLd = [], ogLine, pageTitle } = Astro.props;
+const groups = [
+  { head: 'Docs', items: docs.pages.filter((p) => p.path.startsWith('/docs/')) },
+  { head: 'Method', items: docs.pages.filter((p) => p.path.startsWith('/method/')) },
+  { head: 'Reports', items: docs.reports.map((r) => ({ path: r.path, title: r.title })) },
+  { head: 'Changelog', items: [{ path: '/changelog/', title: 'Released versions' }] },
+];
+const onPage = headings.filter((h) => h.depth === 2);
+const showToc = onPage.length >= 3;
+const [fromLead, fromAt] = DOC_FROM(source, build.version);
+---
+<Base title={pageTitle ?? `${title} | Modelpin docs`} description={description} path={path} current={current} twin={twin} feed={feed} jsonLd={jsonLd} ogTitle={title} ogLine={ogLine ?? description}>
+  <div class="wrap doc">
+    <details class="doc-nav" open>
+      <summary>{DOC_NAV_LABEL}</summary>
+      <nav aria-label={DOC_NAV_LABEL}>
+        {groups.map((g) => (
+          <div class="grp">
+            <p class="fh">{g.head}</p>
+            <ul>{g.items.map((i) => <li><a href={href(i.path)} aria-current={i.path === path ? 'page' : undefined}>{i.title}</a></li>)}</ul>
+          </div>
+        ))}
+      </nav>
+    </details>
+    <article class="md">
+      <h1 class="h-2">{title}</h1>
+      <p class="src">{fromLead} <a href={`${build.engineAtTag}/${source}`} rel="noopener">{source}</a> {fromAt}</p>
+      {showToc && (
+        <nav class="toc" aria-label={DOC_ON_PAGE}>
+          <p class="fh">{DOC_ON_PAGE}</p>
+          <ul>{onPage.map((h) => <li><a href={`#${h.id}`}>{h.text}</a></li>)}</ul>
+        </nav>
+      )}
+      <slot name="before" />
+      <Fragment set:html={html} />
+      <slot />
+    </article>
+  </div>
+</Base>

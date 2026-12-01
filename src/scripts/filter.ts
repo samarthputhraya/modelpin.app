@@ -1,5 +1,6 @@
 // The registry filter (spec 7.3): vendor, status and text over the server-rendered table. Without
-// JavaScript the form stays hidden and the full table shows. A `?q=` in the address (the 404
+// JavaScript the form keeps its space but stays invisible, and the full table shows; showing it
+// later would push the whole table down (a layout shift and a second layout of 100 rows). A `?q=` in the address (the 404
 // page's search box) fills the text field.
 const form = document.querySelector<HTMLFormElement>('form.filter');
 const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.reg tbody tr')];
@@ -30,6 +31,6 @@ if (form && rows.length) {
 
   form.addEventListener('input', apply);
   form.addEventListener('submit', (e) => { e.preventDefault(); apply(); });
-  form.hidden = false;
+  form.classList.add('ready');
   apply();
 }

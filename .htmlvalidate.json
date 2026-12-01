@@ -4,6 +4,7 @@
     "require-sri": ["error", { "target": "crossorigin" }],
     "no-trailing-whitespace": "off",
     "void-style": "off",
-    "long-title": ["error", { "maxlength": 90 }]
+    "long-title": ["error", { "maxlength": 90 }],
+    "valid-id": ["error", { "relaxed": true }]
   }
 }

@@ -30,6 +30,7 @@ if (shelf && ctl) {
     b.addEventListener('click', () => shelf.scrollBy({ left: Number(b.dataset.dir) * step() * 2, behavior: 'smooth' }));
   }
   shelf.addEventListener('scroll', update, { passive: true });
+  // no layout read at startup: the shelf starts at its left end, so only "previous" is disabled
+  prev.disabled = true;
   ctl.classList.add('ready');
-  update();
 }

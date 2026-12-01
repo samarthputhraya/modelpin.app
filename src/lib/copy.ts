@@ -65,7 +65,9 @@ export const C11_COPY = 'Copy the demo';
 export const C11_FINE =
   'Python 3.11 or newer. Apache-2.0. On our test machine the install took about 40 s and the demo 3 to 4 s (Windows 11, Python 3.12, 30 Nov 2026).';
 export const C12_HEAD = 'Retiring next.';
-export const C12_REST = "Dates from the vendors' own pages and APIs, each with the day it was read.";
+// C12 narrowed 2026-12-01 by the final claims review: every source_url in the registry is a vendor
+// web page; no entry was read from an API.
+export const C12_REST = "Dates from the vendors' own pages, each with the day it was read.";
 
 /** C13: the countdown on a shelf card and a model page. */
 export function c13When(days: number, retiredAt: string): string {
@@ -155,9 +157,9 @@ export const REGISTRY_HEAD = 'Model retirement dates.';
 export const VENDOR_HEAD = (vendor: string) => `${vendor} model retirement dates.`;
 export const REGISTRY_TITLE = 'Model retirement dates for OpenAI, Anthropic and Google | Modelpin';
 export const REGISTRY_DESC = (n: number) =>
-  `Shutdown dates for ${n} model ids from OpenAI, Anthropic and Google, each read from the vendor's own page or API on the day shown.`;
+  `Shutdown dates for ${n} model ids from OpenAI, Anthropic and Google, each read from the vendor's own page on the day shown.`;
 export const VENDOR_DESC = (vendor: string, n: number) =>
-  `Shutdown dates for ${n} ${vendor} model ids, each read from ${vendor}'s own page or API on the day shown.`;
+  `Shutdown dates for ${n} ${vendor} model ids, each read from ${vendor}'s own page on the day shown.`;
 export const VENDOR_SOURCES = 'Pages these dates were read from';
 export const FEED_TITLE = 'Modelpin: model shutdown dates';
 export const REGISTRY_FRESH = (version: string, oldest: string, newest: string) =>
@@ -225,6 +227,7 @@ export const NOT_FOUND_SEARCH = 'Look up a model id in the registry'; // NEW
 export const NOT_FOUND_GO = 'Search'; // NEW
 export const ABOUT_DISCUSS = 'GitHub Discussions'; // NEW link labels
 export const ABOUT_EMAIL = 'contact@modelpin.app';
+export const ABOUT_LINKEDIN = ['LinkedIn', 'https://www.linkedin.com/in/samarthputhraya/']; // owner, 2026-12-01
 
 // ---- Labels (interface words; approved with the preview) ----
 export const L = {

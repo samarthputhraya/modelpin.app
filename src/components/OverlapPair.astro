@@ -1,0 +1,10 @@
+---
+// The overlap pair (spec 6): a peach picture panel and a white card overlapping it. Mirrored with
+// `flip`. On phones the card overlaps the panel's bottom.
+interface Props { flip?: boolean; panelClass?: string }
+const { flip = false, panelClass = '' } = Astro.props;
+---
+<div class:list={['duo', { flip }]}>
+  <div class:list={['panel', panelClass]}><slot name="panel" /></div>
+  <div class="card"><slot name="card" /></div>
+</div>

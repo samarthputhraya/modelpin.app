@@ -1,0 +1,22 @@
+---
+// Retiring next (spec 7.1): one card per text model with a shutdown date from today on, soonest
+// first, the first 10; previous and next buttons where a pointer can't swipe.
+import ShelfCard from './ShelfCard.astro';
+import { C12_HEAD, C12_REST, L, SHELF_EMPTY } from '../lib/copy';
+import { href, upcomingText } from '../lib/site';
+const cards = upcomingText().slice(0, 10);
+---
+<section class="wrap retiring" id="retiring" aria-labelledby="retiring-h">
+  <h2 class="h-2 two" id="retiring-h">{C12_HEAD} <span class="g">{C12_REST}</span></h2>
+  {cards.length ? (
+    <>
+      <section class="shelf" tabindex="0" aria-label={C12_HEAD}>{cards.map((e) => <ShelfCard e={e} />)}</section>
+      <div class="ctl">
+        <button type="button" data-dir="-1" aria-label={L.previous}><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="#1d1d1f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+        <button type="button" data-dir="1" aria-label={L.next}><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="#1d1d1f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      </div>
+    </>
+  ) : (
+    <p class="shelf-empty">{SHELF_EMPTY} <a href={href('/registry/')}>{L.registry}</a></p>
+  )}
+</section>

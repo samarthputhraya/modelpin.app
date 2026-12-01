@@ -1,0 +1,18 @@
+---
+// The balance's panel (spec 7.2). This is its no-script form, and the form it starts in: the five
+// example readouts as text, under the visible "Example, not a real run" label (copy C5).
+import { C5_EXAMPLE, C8, L } from '../lib/copy';
+import { countWord, demo } from '../lib/site';
+---
+<div class="bal" id="bal">
+  <ol class="readouts" aria-label={L.scenarios}>
+    {C8.map((s) => (
+      <li>
+        <span class="sc mono">{s.k}</span>
+        <span class={`vd ${s.c}`}>{s.v}</span>
+        <p>{s.ds}</p>
+      </li>
+    ))}
+  </ol>
+  <p class="tag">{C5_EXAMPLE(countWord(demo.scenarios).toLowerCase(), demo.version)}</p>
+</div>

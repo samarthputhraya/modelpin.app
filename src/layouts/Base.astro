@@ -1,6 +1,7 @@
 ---
 import '../styles/site.css';
 import interUrl from '../fonts/inter.woff2?url';
+import monoUrl from '../fonts/geist-mono.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { absolute, href } from '../lib/site';
@@ -46,6 +47,7 @@ const csp = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin="anonymous" />
     <meta name="theme-color" content="#fbf6f0" />
     <link rel="icon" href={href('/brand/icon.svg')} type="image/svg+xml" />
     <meta property="og:type" content="website" />
@@ -64,6 +66,7 @@ const csp = [
   </head>
   <body>
     <a class="skip" href="#main">{L.skip}</a>
+    <slot name="banner" />
     <Header current={current} />
     <main id="main" tabindex="-1">
       <slot />

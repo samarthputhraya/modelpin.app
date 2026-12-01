@@ -4,7 +4,7 @@ import { build, newestRead, registry, modelPath } from './site';
 export type Route = { path: string; lastmod: string };
 
 /** Pages built by later slices are added here as they land. */
-const STATIC: string[] = [];
+const STATIC: string[] = ['/'];
 
 export function routes(): Route[] {
   const newest = newestRead(registry.entries);

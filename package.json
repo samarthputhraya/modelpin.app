@@ -10,7 +10,7 @@
   "scripts": {
     "export": "python scripts/export.py",
     "dev": "astro dev",
-    "build": "npm run export && astro build && node scripts/og.mjs",
+    "build": "npm run export && python scripts/capture_demo.py && astro build && node scripts/og.mjs",
     "build:site": "astro build",
     "gates": "node gates/run.mjs",
     "serve": "node scripts/serve.mjs"

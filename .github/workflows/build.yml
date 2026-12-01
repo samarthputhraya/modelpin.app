@@ -40,6 +40,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Export the engine's release data
         run: python scripts/export.py
+      - name: Capture the offline demo
+        run: python scripts/capture_demo.py
       - name: Build
         run: npx astro build
       - name: Social images

@@ -205,6 +205,30 @@ export function weight() {
   return { errors, report };
 }
 
+/** Home: claims that depend on the demo capture and the registry (C5, C10, C15, Q15, Q18). */
+export async function home() {
+  const errors = [];
+  const f = path.join(DIST, 'index.html');
+  if (!fs.existsSync(f)) return ['no homepage'];
+  const h = read(f);
+  const t = text(h);
+  const demo = JSON.parse(read(path.join(GEN, 'demo.json')));
+  const build = JSON.parse(read(path.join(GEN, 'build.json')));
+  const copy = await import('../src/lib/copy.ts');
+  if (demo.exitCode !== 1) errors.push(`C10 says the demo exits 1; the capture exited ${demo.exitCode}`);
+  if (demo.version !== build.version) errors.push(`C15: the capture ran modelpin ${demo.version}, the release is ${build.version}`);
+  if (demo.commands.length !== 5) errors.push(`Q15: ${demo.commands.length} demo commands, the copy says five`);
+  const cmd = (h.match(/<pre class="cmd">([\s\S]*?)<\/pre>/) || [])[1] || '';
+  for (const c of demo.commands) if (!text(cmd).includes(c)) errors.push(`Q15: the try card lacks "${c}"`);
+  if (!t.includes(copy.C3_SENTENCE)) errors.push('Q18: the sentence is not on the page word for word');
+  const desc = (h.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+  if (text(`<p>${desc}</p>`).trim() !== copy.C3_SENTENCE) errors.push('Q18: the meta description is not the sentence');
+  if (!t.includes('Example, not a real run')) errors.push('G-hero-7: the balance has no "Example, not a real run" label');
+  const out = demo.output.split('\n').find((l) => l.startsWith('REGRESSION'));
+  if (!out || !t.includes(out)) errors.push('C15: the terminal does not show the captured output');
+  return errors;
+}
+
 /** C13 wording cases and other copy rules, run against the real copy module. */
 export async function unit() {
   const errors = [];

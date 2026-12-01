@@ -1,0 +1,17 @@
+---
+// The proof (spec 7.1): the last demo command's real output, captured at build. Verdict words
+// keep their colours; nothing else is styled.
+import { L } from '../lib/copy';
+import { demo } from '../lib/site';
+
+const VERDICT = /^(REGRESSION|MINOR|OK\??|COULD NOT MEASURE)(\s.*)?$/;
+const kind = (v: string) => (v === 'REGRESSION' ? 'v-reg' : v === 'MINOR' ? 'v-min' : 'v-ok');
+const lines = demo.output.split('\n').map((t) => {
+  const m = t.match(VERDICT);
+  if (m) return { cls: 'ln', verdict: m[1], vcls: kind(m[1]), rest: m[2] ?? '' };
+  if (!t.trim()) return { cls: 'ln gap', rest: '' };
+  const dim = /^\s|^provider=|^coverage:|written to|^archived|^verdicts and|^Migration report/.test(t);
+  return { cls: dim ? 'ln dim' : 'ln', rest: t };
+});
+---
+<pre class="term" tabindex="0" aria-label={L.terminal}><span class="ln c0">$ {demo.lastCommand}</span>{lines.map((l) => <span class={l.cls}>{l.verdict ? <b class={l.vcls}>{l.verdict}</b> : null}{l.rest}</span>)}</pre>

@@ -1,0 +1,9 @@
+---
+import { C10_TRY_TEXT, C11_COPY, C11_FINE, C9_TRY_TITLE, L } from '../lib/copy';
+import { countWord, demo } from '../lib/site';
+---
+<h2 class="h-3" id="try">{C9_TRY_TITLE}</h2>
+<p>{C10_TRY_TEXT(countWord(demo.scenarios))}</p>
+<pre class="cmd">{demo.commands.map((c) => <span class="ln"><span class="p" aria-hidden="true">$ </span>{c}</span>)}</pre>
+<button type="button" class="pill out wide copy" data-copy={demo.commands.join('\n')} data-done={L.copied}>{C11_COPY}</button>
+<p class="fine">{C11_FINE}</p>

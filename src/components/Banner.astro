@@ -1,0 +1,11 @@
+---
+// E3: generated; shown only in the 14 days before a date with 3 or more shutdowns.
+import { BANNER, BANNER_LINK } from '../lib/copy';
+import { href, wave } from '../lib/site';
+const w = wave();
+---
+{w && (
+  <div class="banner">
+    <p class="wrap">{BANNER(w.count, w.date)} <a href={href('/registry/')}>{BANNER_LINK}</a></p>
+  </div>
+)}

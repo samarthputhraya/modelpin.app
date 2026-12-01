@@ -17,8 +17,11 @@ interface Props {
   /** the social image's title and data line (spec section 4); scripts/og.mjs renders it */
   ogTitle?: string;
   ogLine?: string;
+  /** the page's Markdown twin (Q20) and a feed it belongs to */
+  twin?: string;
+  feed?: { title: string; path: string };
 }
-const { title, description, path, current, jsonLd = [], ogTitle = C2_HEADLINE, ogLine = SHORT_LINE } = Astro.props;
+const { title, description, path, current, jsonLd = [], ogTitle = C2_HEADLINE, ogLine = SHORT_LINE, twin, feed } = Astro.props;
 const canonical = absolute(path, Astro.site);
 // ADR-0057: GoatCounter counts visits on the launch domain only; its host is the one third party.
 const COUNTER_HOST = 'https://modelpin.goatcounter.com';
@@ -68,6 +71,8 @@ const csp = [
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="modelpin:og" content={JSON.stringify({ title: ogTitle, line: ogLine })} />
     <link rel="alternate" type="application/atom+xml" title={FEED_TITLE} href={href('/feeds/retirements.xml')} />
+    {feed && <link rel="alternate" type="application/atom+xml" title={feed.title} href={href(feed.path)} />}
+    {twin && <link rel="alternate" type="text/markdown" href={href(twin)} />}
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
     {counting && <script is:inline defer src={href('/count.js')} data-goatcounter={`${COUNTER_HOST}/count`}></script>}
   </head>

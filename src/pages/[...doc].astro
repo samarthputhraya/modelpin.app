@@ -1,0 +1,17 @@
+---
+// /docs/, /docs/<page>/, /method/ and /method/<doc>/: rendered from the release (decision C2).
+import Doc from '../layouts/Doc.astro';
+import { docs, render } from '../lib/markdown';
+import { href } from '../lib/site';
+import { L } from '../lib/copy';
+
+export function getStaticPaths() {
+  return docs.pages.map((p) => ({ params: { doc: p.path.slice(1, -1) }, props: { page: p } }));
+}
+const { page } = Astro.props;
+const { html, headings } = render(page.md, page.source, href);
+const first = page.md.replace(/```[\s\S]*?```/g, '').split(/\n\s*\n/).map((s) => s.replace(/[#*_`>[\]]|\(http[^)]*\)/g, '').replace(/\s+/g, ' ').trim()).find((s) => s.length > 40) ?? page.title;
+const description = first.length > 160 ? `${first.slice(0, first.lastIndexOf(' ', 157))}...` : first;
+---
+<Doc title={page.title} description={description} path={page.path} source={page.source} html={html} headings={headings}
+  current={page.path.startsWith('/method/') ? L.method : L.docs} twin={`${page.path.slice(0, -1)}.md`} />

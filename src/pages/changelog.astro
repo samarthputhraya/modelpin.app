@@ -1,0 +1,13 @@
+---
+// Released versions only, newest first, from CHANGELOG.md at the release tag (spec 7.3).
+import Doc from '../layouts/Doc.astro';
+import { docs, render } from '../lib/markdown';
+import { fmtDate, href } from '../lib/site';
+import { CHANGELOG_DESC, CHANGELOG_TITLE, L, RELEASED } from '../lib/copy';
+
+const md = docs.releases.map((r) => `## ${r.version}\n\n${RELEASED(fmtDate(r.date))}\n\n${r.md}`).join('\n\n');
+const { html, headings } = render(md, 'CHANGELOG.md', href);
+const latest = docs.releases[0];
+---
+<Doc title={CHANGELOG_TITLE} description={CHANGELOG_DESC(latest.version, fmtDate(latest.date))} path="/changelog/" source="CHANGELOG.md"
+  html={html} headings={headings} current={L.changelog} twin="/changelog.md" feed={{ title: L.changelogFeed, path: '/feeds/changelog.xml' }} />

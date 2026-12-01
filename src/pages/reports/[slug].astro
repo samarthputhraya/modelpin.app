@@ -1,0 +1,24 @@
+---
+// One Report, rendered from docs/reports/<slug>.md at the release tag, with its run date (ADR-0009).
+import Doc from '../../layouts/Doc.astro';
+import { docs, render } from '../../lib/markdown';
+import { absolute, fmtDate, href } from '../../lib/site';
+import { L, REPORT_RUN } from '../../lib/copy';
+
+export function getStaticPaths() {
+  return docs.reports.map((r) => ({ params: { slug: r.slug }, props: { report: r } }));
+}
+const { report } = Astro.props;
+const { html, headings } = render(report.md, report.source, href);
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: report.title,
+  datePublished: report.runDate,
+  author: { '@type': 'Person', name: 'Samartha Puthraya' },
+  url: absolute(report.path, Astro.site),
+}];
+---
+<Doc title={report.title} pageTitle={`${report.title.split(':')[0]} | Modelpin`} description={REPORT_RUN(fmtDate(report.runDate))} path={report.path} source={report.source} html={html}
+  headings={headings} current={L.reports} twin={`${report.path.slice(0, -1)}.md`} jsonLd={jsonLd} ogLine={REPORT_RUN(fmtDate(report.runDate))}
+  feed={{ title: L.reportsFeed, path: '/feeds/reports.xml' }} />

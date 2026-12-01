@@ -144,6 +144,169 @@ def registry(raw: str, today: dt.date) -> dict:
     }
 
 
+#: Text the site may not print as the release has it (copy C4: never "30 seconds"; the measured
+#: install plus demo took about 46 s). Each override is (file, old, new); the build fails if an
+#: override no longer matches, so it is removed when the release fixes the source (MP-419).
+OVERRIDES = [
+    ("README.md", "## Try it in 30 seconds, offline", "## Try it offline"),
+]
+
+#: Site pages rendered from the release's Markdown (spec 7.3, decision C2). A README page lists
+#: the README's `## ` sections it shows, in order; the first section's title is the page title
+#: unless `title` is given.
+DOC_PAGES = [
+    {
+        "path": "/docs/",
+        "title": "Quickstart",
+        "readme": [
+            "Install",
+            "Try it offline",
+            "Use it on your app",
+            "Reading the results",
+        ],
+    },
+    {
+        "path": "/docs/github-action/",
+        "title": "GitHub Action",
+        "readme": ["Run it in CI (GitHub Action)"],
+    },
+    {"path": "/docs/cli/", "title": "CLI", "readme": ["CLI reference"]},
+    {"path": "/docs/how-it-works/", "file": "docs/how-it-works.md"},
+    {
+        "path": "/docs/providers/",
+        "title": "Providers and cost",
+        "readme": ["Providers and credentials", "Cost"],
+    },
+    {"path": "/docs/writing-scenarios/", "file": "docs/writing-scenarios.md"},
+    {
+        "path": "/docs/troubleshooting/",
+        "title": "Troubleshooting",
+        "readme": ["Troubleshooting"],
+    },
+    {
+        "path": "/method/",
+        "title": "Method",
+        "readme": ["How it works", "Limits, and the evidence behind the design"],
+    },
+    {"path": "/method/fp-measurement/", "file": "docs/fp-measurement.md"},
+    {"path": "/method/live-validation/", "file": "docs/live-validation.md"},
+]
+REPORTS = [
+    "docs/reports/modelpin-drift-map-1.md",
+    "docs/reports/modelpin-voicerag-abstention-1.md",
+]
+
+
+def readme_sections(md: str) -> dict[str, str]:
+    """`## ` sections of the README, keyed by title, bodies without the heading line."""
+    out, title, buf, fence = {}, None, [], False
+    for line in md.splitlines():
+        if line.startswith("```"):
+            fence = not fence
+        if not fence and line.startswith("## "):
+            if title is not None:
+                out[title] = "\n".join(buf).strip("\n")
+            title, buf = line[3:].strip(), []
+        elif title is not None:
+            buf.append(line)
+    if title is not None:
+        out[title] = "\n".join(buf).strip("\n")
+    return out
+
+
+def split_title(md: str, path: str) -> tuple[str, str]:
+    """A document's `# ` title and the body after it."""
+    lines = md.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("# "):
+            return line[2:].strip(), "\n".join(lines[i + 1 :]).strip("\n")
+    sys.exit(f"{path} at the release tag has no '# ' title")
+
+
+def docs(at_tag) -> dict:
+    files: dict[str, str] = {}
+
+    def read(path: str) -> str:
+        if path not in files:
+            text = at_tag(path)
+            for f, old, new in OVERRIDES:
+                if f == path:
+                    if old not in text:
+                        sys.exit(
+                            f"override no longer matches {path}: {old!r}; remove it"
+                        )
+                    text = text.replace(old, new)
+            files[path] = text
+        return files[path]
+
+    sections = readme_sections(read("README.md"))
+    pages = []
+    for p in DOC_PAGES:
+        if "readme" in p:
+            missing = [t for t in p["readme"] if t not in sections]
+            if missing:
+                sys.exit(
+                    f"README at the release tag lost the section(s) {missing} that {p['path']} renders"
+                )
+            parts = [(t, sections[t]) for t in p["readme"]]
+            if len(parts) == 1:
+                body = parts[0][1]
+            else:
+                body = "\n\n".join(f"## {t}\n\n{b}" for t, b in parts)
+            pages.append(
+                {
+                    "path": p["path"],
+                    "title": p["title"],
+                    "source": "README.md",
+                    "sections": p["readme"],
+                    "md": body,
+                }
+            )
+        else:
+            title, body = split_title(read(p["file"]), p["file"])
+            pages.append(
+                {"path": p["path"], "title": title, "source": p["file"], "md": body}
+            )
+    reports = []
+    for path in REPORTS:
+        title, body = split_title(read(path), path)
+        m = re.search(r"(20\d\d-\d\d-\d\d)", body[:900])
+        if not m:
+            sys.exit(f"{path}: no run date in its opening lines")
+        slug = path.rsplit("/", 1)[1][:-3]
+        reports.append(
+            {
+                "path": f"/reports/{slug}/",
+                "slug": slug,
+                "title": title,
+                "runDate": m.group(1),
+                "source": path,
+                "md": body,
+            }
+        )
+    # CHANGELOG: released versions only (the Unreleased section is dropped, spec 7.3)
+    releases, cur = [], None
+    for line in read("CHANGELOG.md").splitlines():
+        m = re.match(r"^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d\d-\d\d)", line)
+        if m:
+            cur = {"version": m.group(1), "date": m.group(2), "md": []}
+            releases.append(cur)
+        elif line.startswith("## "):
+            cur = None
+        elif cur is not None:
+            cur["md"].append(line)
+    for r in releases:
+        r["md"] = "\n".join(r["md"]).strip("\n")
+    if not releases:
+        sys.exit("CHANGELOG at the release tag has no released version")
+    return {
+        "pages": pages,
+        "reports": reports,
+        "releases": releases,
+        "sections": list(sections),
+    }
+
+
 def main() -> None:
     engine = engine_dir()
     tag = release_tag(engine)
@@ -187,6 +350,7 @@ def main() -> None:
     )
     # the shipped file, byte for byte, for /registry.json
     (OUT / "registry-shipped.json").write_text(raw_registry, encoding="utf-8")
+    write("docs.json", docs(at_tag))
     print(f"exported modelpin {tag} ({commit[:7]}) for build date {today}")
 
 

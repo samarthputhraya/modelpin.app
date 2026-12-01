@@ -4,6 +4,8 @@
 export const SAMPLES = {
   probe: [
     '/',
+    '/docs/',
+    '/reports/modelpin-drift-map-1/',
     '/paid-check/',
     '/canary/',
     '/accessibility/',
@@ -21,6 +23,7 @@ export const SAMPLES = {
     '/registry/openai/gpt-4o-2024-08-06/',
     '/registry/google/gemini-4-hydrogen/',
     '/registry/openai/gpt-4o/', // an alias page
+    '/docs/',
   ],
 };
 
@@ -40,14 +43,23 @@ export const BUDGET = {
   noScript: [/^\/registry\/[^/]+\/[^/]+\/$/],
 };
 
-/** Q21: words and lines the site never prints (V1, G3, C4, owner rules). Case-insensitive. */
-export const BANNED = [
-  /revolutionary/i, /seamless/i, /\bleverag/i, /\bempower/i, /cutting-edge/i, /ai-powered/i, /next-gen/i,
-  /supercharge/i, /effortless/i, /trusted by/i, /guarantee/i, /catches every/i,
-  /dependabot for ai models/i, /opens? (a )?pull requests?/i, /red build means/i,
+/**
+ * Q21, policy lines: never printed anywhere, the release's rendered documents included (G3, C4,
+ * the owner's rules). "does not open pull requests" is the policy itself, so a negation passes.
+ */
+export const BANNED_POLICY = [
+  /dependabot for ai models/i, /(?<!\bnot )(?<!\bnever )\bopens? (a )?pull requests?/i, /red build means/i,
   /30 seconds/i, /atlassian/i, /codegeist/i, /co-authored-by/i, /generated with/i,
   /\bSamarth\b(?!a)/, // the owner's name is spelled Samartha (decision P-name)
 ];
+/** Q21, voice: marketing words the site's own copy never uses (V1). Not applied to the release's documents. */
+export const BANNED = [
+  ...BANNED_POLICY,
+  /revolutionary/i, /seamless/i, /\bleverag/i, /\bempower/i, /cutting-edge/i, /ai-powered/i, /next-gen/i,
+  /supercharge/i, /effortless/i, /trusted by/i, /guarantee/i, /catches every/i,
+];
+/** Paths that are the release's own documents rendered verbatim (slice 5). */
+export const RENDERED = [/^\/docs[/.]/, /^\/method[/.]/, /^\/reports\/[^/]+[/.]/, /^\/changelog[/.]/, /^\/llms\.txt$/];
 
 /** Q1: Lighthouse floor for each of the four categories. */
 export const LIGHTHOUSE_MIN = 0.95;

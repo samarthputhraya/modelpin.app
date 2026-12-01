@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { BANNED, BUDGET, PENDING } from './config.mjs';
+import { BANNED, BANNED_POLICY, BUDGET, PENDING, RENDERED } from './config.mjs';
 import { base } from '../scripts/serve.mjs';
 
 export const ROOT = path.resolve(import.meta.dirname, '..');
@@ -55,7 +55,9 @@ export function banned() {
   const errors = [];
   for (const f of walk(DIST, ['.html', '.md', '.txt', '.xml', '.json'])) {
     const t = f.endsWith('.html') ? text(read(f)) : read(f);
-    for (const re of BANNED) {
+    // the release's own documents, rendered verbatim, are held to the policy lines only
+    const rendered = RENDERED.some((re) => re.test(sitePath(f))) || /feeds\/(changelog|reports)\.xml$/.test(f.replaceAll('\\', '/'));
+    for (const re of rendered ? BANNED_POLICY : BANNED) {
       const m = t.match(re);
       if (m) errors.push(`${rel(f)}: "${t.slice(Math.max(0, m.index - 40), m.index + 40).trim()}"`);
     }
@@ -141,7 +143,8 @@ export function counts() {
   }
   // Q20: machine files. /registry.json is the shipped file, byte for byte.
   for (const p of ['registry.json', 'feeds/retirements.xml', 'sitemap.xml', 'robots.txt', 'favicon.ico', 'site.webmanifest',
-    'brand/wordmark.svg', 'brand/icon.svg', 'brand/apple-touch-icon.png', 'brand/icon-192.png', 'brand/icon-512.png']) {
+    'brand/wordmark.svg', 'brand/icon.svg', 'brand/apple-touch-icon.png', 'brand/icon-192.png', 'brand/icon-512.png',
+    'llms.txt', 'feeds/changelog.xml', 'feeds/reports.xml', 'docs.md', 'changelog.md']) {
     if (!fs.existsSync(path.join(DIST, p))) errors.push(`missing /${p}`);
   }
   if (fs.existsSync(path.join(DIST, 'registry.json'))

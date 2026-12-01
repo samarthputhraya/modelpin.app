@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import { docs } from '../../lib/markdown';
+import { fmtDate, href } from '../../lib/site';
+import { L, REPORTS_HEAD, REPORTS_REST, REPORT_RUN } from '../../lib/copy';
+const reports = [...docs.reports].sort((a, b) => b.runDate.localeCompare(a.runDate));
+---
+<Base title={`${L.reports} | Modelpin`} description={REPORTS_REST} path="/reports/" current={L.reports} ogTitle={REPORTS_HEAD} ogLine={REPORTS_REST}
+  feed={{ title: L.reportsFeed, path: '/feeds/reports.xml' }}>
+  <div class="wrap prose">
+    <h1 class="h-1 two">{REPORTS_HEAD} <span class="g">{REPORTS_REST}</span></h1>
+    <ul class="report-list">
+      {reports.map((r) => (
+        <li class="card-w">
+          <h2 class="h-3"><a href={href(r.path)}>{r.title}</a></h2>
+          <p>{REPORT_RUN(fmtDate(r.runDate))}</p>
+        </li>
+      ))}
+    </ul>
+    <p><a href={href('/feeds/reports.xml')}>{L.reportsFeed}</a></p>
+  </div>
+</Base>

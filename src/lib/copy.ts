@@ -1,0 +1,190 @@
+// Every public sentence on the site lives here, keyed to its row in the private claims review
+// (C1-C38, reviewed 2026-12-01) or to the design spec section it comes from. Templates contain no
+// typed numbers: the gates/digits check fails the build on a digit in an .astro template, and the
+// values that fill these lines come from the engine's release data. Changing a line here needs the
+// owner's approval and a claims review.
+import { fmtDate } from './fmt.ts';
+
+export const BRAND = 'Modelpin';
+
+// ---- Home (C1-C17) ----
+export const C1_TITLE = 'Modelpin: model-migration checks for teams shipping LLM apps';
+export const C2_HEADLINE = 'Pin the behavior, not the model.';
+export const C3_SENTENCE =
+  "For teams shipping LLM apps: before you switch models, replay your app's real requests on the new one and see what actually changed.";
+export const SHORT_LINE = 'Model-migration checks for teams shipping LLM apps.'; // spec 2, B1
+export const C4_TRY = 'Try the offline demo';
+export const C4_RETIRE = 'When does my model retire?';
+export const C5_EXAMPLE = (scenarioWord: string, version: string) =>
+  `Example, not a real run: five invented scenarios for a shop's support assistant, drawn the way the offline demo shows them (recorded answers, 5 per scenario per side). The shipped demo has ${scenarioWord} different scenarios until the next release; the output further down is the real ${version} output.`;
+export const C6_DEMO =
+  'The offline demo: recorded answers, 5 runs of each scenario on each of two demo models. No API is called.';
+export const C7_LEFT = ["today's model", '5 runs'];
+export const C7_RIGHT = ['the new model', '5 runs'];
+export const C8 = [
+  {
+    k: 'greeting',
+    name: 'Greeting',
+    v: 'SAME',
+    c: 'same',
+    ds: 'A customer says hello. Both models greet them the same way on all 5 runs, so the beam stays level.',
+  },
+  {
+    k: 'checkout',
+    name: 'Checkout',
+    v: 'REGRESSION',
+    c: 'reg',
+    ds: 'A customer pays for an order. Today\'s model charges the card once. The new model charges it twice, on all 5 runs.',
+  },
+  {
+    k: 'cancel_plan',
+    name: 'Cancel plan',
+    v: 'REGRESSION',
+    c: 'reg',
+    ds: "A customer asks to cancel. Today's model cancels the plan. The new model refuses to, on all 5 runs.",
+  },
+  {
+    k: 'price_question',
+    name: 'Price question',
+    v: 'MINOR',
+    c: 'min',
+    ds: '"$29 a month" became "29 a month". The app\'s check for the $ sign fails: a small change that does not fail the build.',
+  },
+  {
+    k: 'product_description',
+    name: 'Product description',
+    v: 'SAME',
+    c: 'same',
+    ds: 'The wording differs on every run, on both models. No tool call, refusal or text check changed, so Modelpin stays quiet. Offline, the meaning check is off; with a judge key it also compares what the answers say.',
+  },
+] as const;
+export const C9_TRY_TITLE = 'Try it offline. No API key, no cost.';
+export const C10_TRY_TEXT = (scenarioWord: string) =>
+  `${scenarioWord} scenarios, five runs on each model, and a verdict for each. It exits 1, the way a CI build fails.`;
+export const C11_COPY = 'Copy the demo';
+export const C11_FINE =
+  'Python 3.11 or newer. Apache-2.0. On our test machine the install took about 40 s and the demo 3 to 4 s (Windows 11, Python 3.12, 30 Nov 2026).';
+export const C12_HEAD = 'Retiring next.';
+export const C12_REST = "Dates from the vendors' own pages and APIs, each with the day it was read.";
+
+/** C13: the countdown on a shelf card and a model page. */
+export function c13When(days: number, retiredAt: string): string {
+  if (days > 1) return `Shuts down in ${days} days`;
+  if (days === 1) return 'Shuts down tomorrow';
+  if (days === 0) return 'Shuts down today';
+  return `Shut down ${fmtDate(retiredAt)}`;
+}
+export const C13_VENDOR_DATE = (vendor: string, iso: string) => `${vendor}, ${fmtDate(iso)}`;
+export const C13_REPLACEMENT = (id: string) => `Replacement: ${id}`;
+export const C13_NO_REPLACEMENT = 'No replacement named';
+export const C13_READ = (iso: string, host: string) => `Read ${fmtDate(iso)} from ${host}`;
+export const SHELF_EMPTY = 'No shutdown dates are announced in the registry right now.'; // spec 7.1
+export const C14_PROOF = 'The proof is text you can copy.';
+export const C15_PROOF = (version: string, date: string) =>
+  `No dashboard mock-up. This is what the last demo command prints, captured from modelpin ${version} on ${date}.`;
+export const C15_BUTTON = 'Read how a check decides';
+export const C16_HEAD = 'Open source.';
+export const C16_REST =
+  'Your key goes only to your model provider. The tool has no Modelpin server and sends no telemetry.';
+export const C16_NOTE = 'This website counts visits: see Privacy.';
+export const C17_LICENCE = ['Apache-2.0', 'CLI, engine, registry, Reports and the GitHub Action'];
+export const C17_COUNT = (n: number) => [
+  String(n),
+  'chat and text model ids with retirement dates, read from OpenAI, Anthropic and Google pages',
+];
+export const C17_NEXT = (iso: string, id: string) => [fmtDate(iso), `Next shutdown we have recorded: ${fmtDate(iso)}, ${id}`];
+export const C17_ACCOUNT = ['No account', 'No Modelpin account to create. pip install and run.'];
+
+// ---- Footer (C18-C20) ----
+export const C18_TAGLINE = 'Pin the behavior, not the model.';
+export const C19_LEGAL =
+  'Copyright 2026 Samartha Puthraya. The Modelpin code is Apache-2.0. Modelpin™ is an unregistered trademark of Samartha Puthraya.';
+export const C20_BUILT = (version: string, stamp: string) => `Built from modelpin ${version} on ${stamp}.`;
+
+// ---- Paid migration check (C21-C27) ----
+export const C21 = 'Paid migration check';
+export const C22 =
+  'OpenAI shuts down gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini-2024-07-18, gpt-4.1-2025-04-14 and gpt-4.1-mini-2025-04-14 on 14 Jan 2027. The replacement it names for all five is gpt-6-luna.';
+/** The registry facts C22 states; a build test fails if the registry stops matching them. */
+export const C22_FACTS = {
+  date: '2027-01-14',
+  replacement: 'gpt-6-luna',
+  ids: ['gpt-4o-2024-08-06', 'gpt-4o-2024-11-20', 'gpt-4o-mini-2024-07-18', 'gpt-4.1-2025-04-14', 'gpt-4.1-mini-2025-04-14'],
+};
+export const C23 =
+  "You pick 8 to 15 of your app's real requests. Modelpin runs each one several times on your current model and on the replacement, on your machine with your own API key. Requests that use tools run on gpt-6-luna with reasoning off, the only setting OpenAI's Chat Completions API accepts tools with. You send me the report files it writes (your prompts and the models' answers; Modelpin never writes your key into them, but check that none is pasted inside a prompt before you send), and I send you which requests behave differently, with the counts, and what the check did not cover.";
+export const C24 = "If your prompts can't leave your machine, we run it together on a screen share instead.";
+export const C25 =
+  "This is a paid check. Once I know how many requests you'd pick and whether they use tools, I quote a fixed price, and you decide then.";
+export const C26 = 'I reply within 2 working days.';
+export const C26_BUTTON = 'Email contact@modelpin.app';
+export const C27 =
+  'I use report files only to write your result, keep them out of every code repository, and delete them, including the email copy, when I send it, unless you ask me to keep them.';
+
+// ---- About (C28-C30) ----
+export const C28 = 'Modelpin is built and maintained by Samartha Puthraya.';
+export const C29 =
+  'Open-core. The CLI, Action, engine, registry and Reports are Apache-2.0 and stay open. There is no hosted product today.';
+export const C30 =
+  'Ran Modelpin on your app? Tell me what it found: post in GitHub Discussions, or email contact@modelpin.app. I reply within 2 working days.';
+
+// ---- Legal, privacy, security, accessibility (C31-C38) ----
+export const C31 =
+  'Modelpin™ and the modelpin wordmark (the word in rounded letters, its i drawn as a pin) are unregistered trademarks of Samartha Puthraya.';
+export const C32 =
+  'Modelpin is not affiliated with OpenAI, Anthropic or Google. Their names are used only to identify their models.';
+export const C33 =
+  'Retirement dates are the vendors\' own, for their own APIs, transcribed from the page named beside each date on the day shown. Azure OpenAI, Amazon Bedrock and sometimes Vertex AI set their own dates. Vendors change dates; check their page before you act on one. Modelpin does not poll vendors: the registry is as current as the release it ships in, and a model it does not list is reported as unknown, never as clear.';
+export const C33_SHORT = 'Vendors change dates; check their page before you act on one.';
+export const C34 = 'This site sets no cookies and stores nothing in your browser.';
+export const C35 =
+  'Visits are counted with GoatCounter. It sets no cookies and does not store IP addresses; it holds your IP address and browser string in memory for up to 8 hours to tell visits apart, then discards them. This is the one third-party request this site makes. Source: goatcounter.com/help/privacy, read 30 Nov 2026.';
+export const C36 = "GitHub Pages, which hosts this site, logs visitors' IP addresses for security purposes.";
+export const C37 =
+  'Report a vulnerability privately through GitHub\'s private vulnerability reporting. I aim to acknowledge a report within 72 hours.';
+export const C38 =
+  'This site aims to meet WCAG 2.2 AA. Every build is checked for contrast, keyboard focus, labels and page weight; the latest results are below.';
+
+// ---- Registry (spec 7.3, S1, S6) ----
+export const REGISTRY_FRESH = (version: string, oldest: string, newest: string) =>
+  `From modelpin ${version}, entries read ${fmtDate(oldest)} to ${fmtDate(newest)}. Modelpin does not poll vendors.`;
+export const REGISTRY_EMPTY = (n: number) =>
+  `No model matches. The registry has ${n} entries; an id it does not know is not cleared.`;
+
+/** S6: sentence one of a model page answers the search in words. */
+export function modelAnswer(id: string, retiredAt: string | null, days: number | null): string {
+  if (!retiredAt || days === null) return `${id} has no announced shutdown date.`;
+  return days < 0 ? `${id} shut down on ${fmtDate(retiredAt)}.` : `${id} shuts down on ${fmtDate(retiredAt)}.`;
+}
+export const modelTitle = (id: string, retiredAt: string | null) =>
+  `${id} retirement date: ${retiredAt ? fmtDate(retiredAt) : 'none announced'} | Modelpin`;
+export const vendorTitle = (vendor: string) => `${vendor} model retirement dates | Modelpin`;
+export const CHECK_ON = (id: string) => `Check your app on ${id}`;
+
+// ---- Labels (interface words; approved with the preview) ----
+export const L = {
+  skip: 'Skip to content',
+  menu: 'Menu',
+  home: 'Modelpin home',
+  runDemo: 'Run the demo',
+  github: 'GitHub',
+  registry: 'Registry',
+  docs: 'Docs',
+  reports: 'Reports',
+  method: 'Method',
+  changelog: 'Changelog',
+  breadcrumb: 'Breadcrumb',
+  status: 'Status',
+  shutdown: 'Shutdown',
+  deprecated: 'Deprecated',
+  replacement: 'Replacement',
+  aliases: 'Aliases',
+  aliasOf: 'Alias of',
+  family: 'Family',
+  modality: 'Modality',
+  source: 'Source',
+  read: 'Read',
+  note: 'Registry note',
+  quickstart: 'Quickstart',
+  none: 'None announced',
+};

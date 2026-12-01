@@ -1,0 +1,32 @@
+---
+// The modelpin wordmark, decision F1 (round 2, variant 2): the owner's monoline letters, stroke 22,
+// tracking -2 units, ink, the i drawn as a pin with a brand-gradient head. The prototype sampled
+// each arc as a polyline; these are the same circles and arcs written exactly.
+interface Props { id: string; height: number; ink?: string }
+const { id, height, ink = '#1d1d1f' } = Astro.props;
+const g = `wm-${id}`;
+---
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -180 903 262" height={height} aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id={g} gradientUnits="userSpaceOnUse" x1="-12" y1="0" x2="831" y2="0">
+      <stop offset="0" stop-color="#3b82f6" />
+      <stop offset="0.55" stop-color="#0ea5a4" />
+      <stop offset="1" stop-color="#22b55e" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke={ink} stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 0V-64A29 29 0 0 1 67-64V0M67 0V-64A29 29 0 0 1 125-64V0" />
+    <circle cx="209" cy="-50" r="43" />
+    <circle cx="332" cy="-50" r="43" />
+    <path d="M375-150V0" />
+    <path d="M416-50H502A43 43 0 1 0 492.88-23.53" />
+    <path d="M543-150V0" />
+    <path d="M589-100V52" />
+    <circle cx="632" cy="-50" r="43" />
+    <path d="M716-100V0" />
+    <path d="M762 0V-57A36 36 0 0 1 834-57V0" />
+  </g>
+  <path d="M705-100H727V6L716 58 705 6Z" fill={ink} />
+  <circle cx="716" cy="-100" r="11" fill={ink} />
+  <circle cx="716" cy="-140.6" r="16.128" fill={`url(#${g})`} />
+</svg>

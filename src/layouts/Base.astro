@@ -1,0 +1,62 @@
+---
+import '../styles/site.css';
+import interUrl from '../fonts/inter.woff2?url';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { absolute, href } from '../lib/site';
+import { L } from '../lib/copy';
+
+interface Props {
+  title: string;
+  description: string;
+  /** the page's site path, for the canonical link ("/registry/openai/gpt-4o/") */
+  path: string;
+  current?: string;
+  jsonLd?: object[];
+}
+const { title, description, path, current, jsonLd = [] } = Astro.props;
+const canonical = absolute(path, Astro.site);
+
+// Content security policy by meta tag (decision H5): everything from this origin, nothing inline
+// except JSON-LD data blocks, which browsers never execute.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="content-security-policy" content={csp} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+    <meta name="theme-color" content="#fbf6f0" />
+    <link rel="icon" href={href('/brand/icon.svg')} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Modelpin" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">{L.skip}</a>
+    <Header current={current} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

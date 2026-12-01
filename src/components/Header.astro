@@ -1,0 +1,30 @@
+---
+import Wordmark from './Wordmark.astro';
+import { HEADER, LINKS } from '../lib/links';
+import { L } from '../lib/copy';
+interface Props { current?: string }
+const { current } = Astro.props;
+const ext = (external?: boolean) => (external ? { rel: 'noopener' } : {});
+---
+<header class="site-header">
+  <div class="wrap in">
+    <a class="brand" href={LINKS.home.url} aria-label={L.home}><Wordmark id="nav" height={29} /></a>
+    <nav class="nav-links" aria-label="Main">
+      {HEADER.map((l) => (
+        <a href={l.url} aria-current={current === l.label ? 'page' : undefined} {...ext(l.external)}>{l.label}</a>
+      ))}
+    </nav>
+    <div class="nav-r">
+      <a href={LINKS.github.url} rel="noopener">{L.github}</a>
+      <a class="pill sm" href={LINKS.demo.url}>{L.runDemo}</a>
+    </div>
+    <details class="menu">
+      <summary>{L.menu}</summary>
+      <nav class="panel-menu" aria-label="Main, small screens">
+        {HEADER.map((l) => <a href={l.url} {...ext(l.external)}>{l.label}</a>)}
+        <a href={LINKS.github.url} rel="noopener">{L.github}</a>
+        <a href={LINKS.demo.url}>{L.runDemo}</a>
+      </nav>
+    </details>
+  </div>
+</header>

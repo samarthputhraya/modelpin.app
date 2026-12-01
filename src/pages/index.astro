@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Banner from '../components/Banner.astro';
 import OverlapPair from '../components/OverlapPair.astro';
-import BalancePanel from '../components/BalancePanel.astro';
+import Balance from '../components/Balance.astro';
+import BalanceList from '../components/BalanceList.astro';
 import TryCard from '../components/TryCard.astro';
 import Shelf from '../components/Shelf.astro';
 import Terminal from '../components/Terminal.astro';
@@ -33,9 +34,10 @@ const jsonLd = [{
       <a class="pill out" href={href('/registry/')}>{C4_RETIRE}</a>
     </div>
     <OverlapPair panelClass="hero-panel">
-      <BalancePanel slot="panel" />
+      <Balance slot="panel" />
       <TryCard slot="card" />
     </OverlapPair>
+    <noscript><BalanceList /></noscript>
   </div>
 
   <Shelf />

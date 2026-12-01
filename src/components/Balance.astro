@@ -1,0 +1,31 @@
+---
+// The balance (spec 7.2). The page ships a still rendered at build from the same scene (checkout),
+// the readout and the five scenario buttons; src/scripts/balance.ts makes the buttons work and,
+// when motion is welcome and WebGL exists, swaps in the live scene. Copy C5, C7, C8.
+import { C5_EXAMPLE, C7_LEFT, C7_RIGHT, C8, L } from '../lib/copy';
+import { countWord, demo, href } from '../lib/site';
+const first = C8.findIndex((s) => s.k === 'checkout');
+const s0 = C8[first];
+const [leftWho, leftRuns] = C7_LEFT;
+const [rightWho, rightRuns] = C7_RIGHT;
+---
+<div class="bal" id="bal" data-state="still">
+  <div class="read" aria-live="polite">
+    <span class="sc mono">{s0.k}</span>
+    <span class={`vd ${s0.c}`}>{s0.v}</span>
+    <p class="ds">{s0.ds}</p>
+  </div>
+  <div class="stage">
+    <img class="still" src={href(`/balance/${s0.k}.webp`)} width="1480" height="1100" alt={L.balanceAlt} />
+    <p class="btag l"><b>{leftWho}</b> {leftRuns}</p>
+    <p class="btag r"><b>{rightWho}</b> {rightRuns}</p>
+  </div>
+  <div class="tabs" role="group" aria-label={L.scenarios}>
+    {C8.map((s, i) => (
+      <button type="button" aria-pressed={i === first ? 'true' : 'false'} data-k={s.k} data-v={s.v} data-c={s.c} data-ds={s.ds}>
+        <i class={`dot ${s.c}`} aria-hidden="true"></i>{s.name}
+      </button>
+    ))}
+  </div>
+  <p class="tag">{C5_EXAMPLE(countWord(demo.scenarios).toLowerCase(), demo.version)}</p>
+</div>

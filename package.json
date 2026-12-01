@@ -10,13 +10,14 @@
   "scripts": {
     "export": "python scripts/export.py",
     "dev": "astro dev",
-    "build": "npm run export && python scripts/capture_demo.py && astro build && node scripts/og.mjs",
+    "build": "npm run export && python scripts/capture_demo.py && astro build && node scripts/render_still.mjs && node scripts/og.mjs",
     "build:site": "astro build",
     "gates": "node gates/run.mjs",
     "serve": "node scripts/serve.mjs"
   },
   "dependencies": {
-    "astro": "7.4.13"
+    "astro": "7.4.13",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "html-validate": "11.24.0",

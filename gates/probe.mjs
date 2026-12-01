@@ -68,7 +68,12 @@ export async function newTab(cdp, { width, height, dpr = 1, mobile = false, redu
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const send = (m, p, t) => cdp.send(m, p, sessionId, t);
   let loaded = false;
-  const off = cdp.on((m) => { if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') loaded = true; });
+  const errors = [];
+  const off = cdp.on((m) => {
+    if (m.sessionId !== sessionId) return;
+    if (m.method === 'Page.loadEventFired') loaded = true;
+    if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description?.slice(0, 200) || 'exception');
+  });
   for (const d of ['Page.enable', 'Runtime.enable', 'Network.enable']) await send(d);
   await send('Network.setCacheDisabled', { cacheDisabled: true });
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile });
@@ -77,6 +82,7 @@ export async function newTab(cdp, { width, height, dpr = 1, mobile = false, redu
   if (reducedMotion) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   const tab = {
     send,
+    errors,
     async goto(url) {
       loaded = false;
       await send('Page.navigate', { url });
@@ -164,6 +170,60 @@ function focusRing() {
   const st = () => { const cs = getComputedStyle(el); return `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}|${cs.boxShadow}|${cs.backgroundColor}`; };
   const on = st(); const outline = getComputedStyle(el).outlineStyle; el.blur(); const off = st();
   return { tag: el.tagName.toLowerCase(), text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 40), ring: on !== off && outline !== 'none' };
+}
+
+/** Spec 7.2 and Q10: the balance defers, answers the keyboard, runs one cycle and stops. */
+export async function balanceCheck(urlFor) {
+  const { cdp, close } = await launch(9336);
+  const errors = [];
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const state = () => ({
+    state: document.getElementById('bal')?.dataset.state, cycle: document.getElementById('bal')?.dataset.cycle,
+    canvas: !!document.querySelector('#bal canvas'), live: document.querySelector('#bal .read')?.getAttribute('aria-live'),
+    pressed: [...document.querySelectorAll('#bal .tabs button')].findIndex((b) => b.getAttribute('aria-pressed') === 'true'),
+    sc: document.querySelector('#bal .read .sc')?.textContent,
+  });
+  try {
+    // 1. deferred: nothing 3D before an interaction; keyboard selects a scenario
+    const t = await newTab(cdp, { width: 1440, height: 900 });
+    await t.goto(urlFor('/?cycle-ms=400'));
+    let s = await t.evalJs(state);
+    if (s.canvas || s.state !== 'still') errors.push('the 3D scene loaded before any interaction (Q2)');
+    if (s.live !== 'polite') errors.push('the readout is not a polite live region');
+    await t.evalJs(() => document.querySelectorAll('#bal .tabs button')[2].focus());
+    await t.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: String.fromCharCode(13) });
+    await t.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await sleep(300);
+    s = await t.evalJs(state);
+    const k2 = await t.evalJs(() => document.querySelectorAll('#bal .tabs button')[2].dataset.k);
+    if (s.pressed !== 2 || s.sc !== k2) errors.push(`Enter on a scenario button did not select it (pressed ${s.pressed}, readout ${s.sc})`);
+    for (let i = 0; i < 40 && !(await t.evalJs(state)).canvas; i++) await sleep(250);
+    s = await t.evalJs(state);
+    if (s.state !== 'live') errors.push('the live scene did not mount after an interaction');
+    if (t.errors.length) errors.push(`script errors: ${t.errors.join(' ; ')}`);
+    await t.close();
+    // 2. one cycle, then stop
+    const c = await newTab(cdp, { width: 1440, height: 900 });
+    await c.goto(urlFor('/?cycle-ms=400'));
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 400, y: 600 });
+    for (let i = 0; i < 60 && (await c.evalJs(state)).cycle !== 'done'; i++) await sleep(250);
+    s = await c.evalJs(state);
+    if (s.cycle !== 'done') errors.push('the balance did not finish its one cycle');
+    const before = s.pressed;
+    await sleep(1500);
+    if ((await c.evalJs(state)).pressed !== before) errors.push('the balance kept cycling after one cycle (Q10)');
+    if (c.errors.length) errors.push(`script errors: ${c.errors.join(' ; ')}`);
+    await c.close();
+    // 3. reduced motion: the still stays
+    const r = await newTab(cdp, { width: 1440, height: 900, reducedMotion: true });
+    await r.goto(urlFor('/'));
+    await r.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 400, y: 600 });
+    await sleep(2500);
+    s = await r.evalJs(state);
+    if (s.canvas || s.state !== 'still') errors.push('the 3D scene loaded under prefers-reduced-motion (Q10)');
+    await r.close();
+  } finally { close(); }
+  return errors;
 }
 
 /** Spec 7.3: the registry filter narrows rows and shows the empty state; Q3 its script size. */

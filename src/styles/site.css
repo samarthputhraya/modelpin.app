@@ -180,17 +180,42 @@ table.reg td a { color: var(--text-2); }
 .duo .card .cmd { margin-top: 22px; }
 .cmd .ln { display: block; padding-left: 2ch; text-indent: -2ch; }
 #try { scroll-margin-top: 120px; }
-.hero-panel { height: auto !important; min-height: 600px; }
-.bal { position: relative; margin-right: 120px; padding: 36px 40px 30px; min-height: 600px; display: flex; flex-direction: column; }
-.readouts { list-style: none; padding: 0; display: grid; gap: 16px; }
+.hero-panel { height: 660px !important; }
+.bal { position: absolute; inset: 0 120px 0 0; }
+.bal .read { position: absolute; left: 30px; top: 26px; right: 40px; z-index: 2; pointer-events: none; }
+.bal .read .sc { font-size: var(--fs-6); font-weight: 600; color: var(--ink); }
+.bal .read .vd { display: inline-block; margin-left: 8px; }
+.bal .read .ds { margin-top: 8px; font-size: var(--fs-6); line-height: 1.42; color: var(--panel-text); max-width: 31em; }
+.stage { position: absolute; top: 0; bottom: 116px; left: 50%; aspect-ratio: 74 / 55; transform: translateX(-50%); }
+.stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage canvas { opacity: 0; transition: opacity 0.6s var(--ease); }
+.bal[data-state='live'] .stage canvas { opacity: 1; }
+.bal[data-state='live'] .stage img { visibility: hidden; }
+.btag { position: absolute; z-index: 2; font-size: var(--fs-7); line-height: 1.3; color: var(--panel-text); text-align: center; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
+.btag b { display: block; font: 600 var(--fs-7)/1.3 var(--mono); color: var(--ink); }
+/* the checkout still's pans (scripts/render_still.mjs prints them); the live scene moves these */
+.btag.l { left: 27%; top: calc(51.8% + 14px); }
+.btag.r { left: 72.9%; top: calc(64.2% + 14px); }
+.tabs { position: absolute; left: 24px; right: 24px; bottom: 84px; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tabs:not(.ready) { visibility: hidden; }
+.tabs button {
+  font: 500 var(--fs-7)/1 var(--sans); border: 0; border-radius: 999px; padding: 10px 14px; min-height: 36px;
+  background: rgba(255, 255, 255, 0.72); color: var(--text-2); cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+}
+.tabs button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.tabs .dot { width: 7px; height: 7px; border-radius: 50%; display: block; }
+.dot.same { background: var(--same-fill); }
+.dot.reg { background: var(--reg-fill); }
+.dot.min { background: var(--minor-fill); }
+.readouts { list-style: none; padding: 0; display: grid; gap: 16px; margin-top: 32px; }
 .readouts li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.readouts .sc { font-size: var(--fs-6); font-weight: 600; color: var(--ink); }
+.readouts .sc { font-size: var(--fs-6); font-weight: 600; }
+.readouts p { flex-basis: 100%; font-size: var(--fs-6); color: var(--text-2); }
 .vd { font: 700 var(--fs-7)/1 var(--mono); letter-spacing: 0.03em; padding: 6px 10px; border-radius: 999px; background: var(--white); }
 .vd.same { color: var(--same); }
 .vd.reg { color: var(--reg); }
 .vd.min { color: var(--minor); }
-.readouts p { flex-basis: 100%; font-size: var(--fs-6); line-height: 1.42; color: var(--panel-text); }
-.bal .tag { margin-top: auto; padding-top: 18px; font-size: var(--fs-7); line-height: 1.45; color: var(--panel-text); max-width: 60em; }
+.bal .tag { position: absolute; left: 30px; right: 30px; bottom: 16px; font-size: var(--fs-7); line-height: 1.45; color: var(--panel-text); }
 .retiring { padding-top: var(--section); }
 .retiring h2 { max-width: 21em; }
 .shelf {
@@ -242,8 +267,12 @@ table.reg td a { color: var(--text-2); }
   .duo, .duo.flip { display: block; margin-top: 40px; min-height: 0; }
   .duo .panel { width: 100%; border-radius: 24px; }
   .duo .card { margin: -56px 14px 0; padding: 30px 24px 26px; border-radius: 24px; }
-  .bal { margin-right: 0; padding: 28px 24px 84px; min-height: 0; }
-  .hero-panel { min-height: 0; }
+  .hero-panel { height: auto !important; }
+  .bal { position: relative; inset: auto; padding: 26px 20px 84px; }
+  .bal .read { position: static; }
+  .stage { position: relative; top: auto; bottom: auto; left: auto; transform: none; width: 100%; margin-top: 8px; }
+  .tabs { position: static; margin-top: 8px; }
+  .bal .tag { position: static; margin-top: 16px; }
   .duo.flip .panel { height: 560px; }
   .term { inset: 14px; padding: 16px; }
   .facts { grid-template-columns: 1fr 1fr; }

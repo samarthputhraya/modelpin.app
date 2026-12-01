@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { serve, base } from '../scripts/serve.mjs';
 import { SAMPLES } from './config.mjs';
 import * as S from './static.mjs';
-import { filterCheck, probe } from './probe.mjs';
+import { balanceCheck, filterCheck, probe } from './probe.mjs';
 import { lighthouse } from './lighthouse.mjs';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1].split(',') : null; };
@@ -50,12 +50,13 @@ await gate('html-validate', () => {
   return r.status === 0 ? [] : (r.stdout + r.stderr).trim().split('\n').filter(Boolean);
 });
 
-if (want('probe') || want('lighthouse') || want('filter')) {
+if (['probe', 'lighthouse', 'filter', 'balance'].some(want)) {
   const port = 4329;
   const server = await serve(port);
   const urlFor = (p) => `http://127.0.0.1:${port}${base().slice(0, -1)}${p}`;
   await gate('probe', () => probe(urlFor, SAMPLES.probe, path.join(OUT, 'shots')));
   await gate('filter', () => filterCheck(urlFor));
+  await gate('balance', () => balanceCheck(urlFor));
   await gate('lighthouse', () => lighthouse(urlFor, SAMPLES.lighthouse, path.join(OUT, 'lighthouse')));
   server.close();
 }

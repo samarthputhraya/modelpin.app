@@ -34,7 +34,8 @@ async function once(url, preset, out) {
     .map((a) => a.id);
   const lcp = r.audits?.['largest-contentful-paint']?.numericValue ?? null;
   const cls = r.audits?.['cumulative-layout-shift']?.numericValue ?? null;
-  return { scores, failing, lcp, cls };
+  const tbt = r.audits?.['total-blocking-time']?.numericValue ?? null;
+  return { scores, failing, lcp, cls, tbt };
 }
 
 export async function lighthouse(urlFor, pages, outDir) {
@@ -49,7 +50,8 @@ export async function lighthouse(urlFor, pages, outDir) {
       let r = await once(urlFor(p), preset, out);
       if (!r || CATS.some((c) => r.scores[c] < LIGHTHOUSE_MIN)) r = await once(urlFor(p), preset, out);
       if (!r) { errors.push(`${p} ${preset}: lighthouse did not run`); continue; }
-      results.push({ page: p, preset, ...r.scores, lcp: r.lcp, cls: r.cls });
+      results.push({ page: p, preset, ...r.scores, lcp: r.lcp, cls: r.cls, tbt: r.tbt });
+      if (p === '/' && !(r.tbt < 50)) errors.push(`/ ${preset}: TBT ${Math.round(r.tbt)} ms, budget 50 (Q2)`);
       // Q2 on the homepage: LCP under 1.5 s (desktop profile) and no layout shift
       if (p === '/' && preset === 'desktop' && !(r.lcp < 1500)) errors.push(`/ desktop: LCP ${Math.round(r.lcp)} ms, budget 1500 (Q2)`);
       if (p === '/' && r.cls > 0) errors.push(`/ ${preset}: CLS ${r.cls} (Q2)`);

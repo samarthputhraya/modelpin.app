@@ -172,7 +172,7 @@ function jsClosure(file, seen = new Set()) {
   if (seen.has(file) || !fs.existsSync(file)) return seen;
   seen.add(file);
   const s = read(file);
-  for (const m of s.matchAll(/(?:import\(|from\s*|import\s*)["'](\.{1,2}\/[^"']+\.js)["']/g)) jsClosure(path.resolve(path.dirname(file), m[1]), seen);
+  for (const m of s.matchAll(/(?:import\(|from\s*|import\s*)["'`](\.{1,2}\/[^"'`]+\.js)["'`]/g)) jsClosure(path.resolve(path.dirname(file), m[1]), seen);
   return seen;
 }
 

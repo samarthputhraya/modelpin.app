@@ -202,6 +202,7 @@ export const L = {
   quickstart: 'Quickstart',
   none: 'None announced',
   copied: 'Copied',
+  balanceAlt: "A balance weighing 5 runs of today's model against 5 runs of the new model, scenario by scenario.",
   previous: 'Previous models',
   next: 'Next models',
   scenarios: 'The five example scenarios',

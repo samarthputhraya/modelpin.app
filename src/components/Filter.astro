@@ -1,0 +1,29 @@
+---
+import { L, REGISTRY_EMPTY } from '../lib/copy';
+import { registry } from '../lib/site';
+interface Props { vendors: boolean }
+const { vendors } = Astro.props;
+const statuses = [...new Set(registry.entries.map((e) => e.status))].sort();
+---
+<form class="filter" role="search" aria-label={L.filter} hidden>
+  <label class="f-q"><span>{L.search}</span><input name="q" type="search" placeholder={L.searchHint} autocomplete="off" spellcheck="false" /></label>
+  {vendors && (
+    <label><span>{L.vendor}</span>
+      <select name="vendor">
+        <option value="">{L.allVendors}</option>
+        {registry.vendors.map((v) => <option value={v.id}>{v.name}</option>)}
+      </select>
+    </label>
+  )}
+  <label><span>{L.status}</span>
+    <select name="status">
+      <option value="">{L.anyStatus}</option>
+      {statuses.map((s) => <option value={s}>{s}</option>)}
+    </select>
+  </label>
+  <button type="submit" class="pill out">{L.apply}</button>
+</form>
+<p class="filter-empty" role="status" hidden>{REGISTRY_EMPTY(registry.counts.entries)}</p>
+<script>
+  import '../scripts/filter.ts';
+</script>

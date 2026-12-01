@@ -142,7 +142,7 @@ function measure() {
     if (cs.filter && cs.filter.includes('blur') && r.width * r.height > 20000) blurBlobs++;
   }
   const focusables = [...document.querySelectorAll('a[href], button, summary, input, select, textarea')].filter(vis);
-  const named = (el) => clean(el.textContent) || el.getAttribute('aria-label') || el.getAttribute('title') || (el.querySelector('img[alt]:not([alt=""])') && 'img');
+  const named = (el) => clean(el.textContent) || (el.labels && el.labels.length && clean(el.labels[0].textContent)) || el.getAttribute('aria-label') || el.getAttribute('title') || (el.querySelector('img[alt]:not([alt=""])') && 'img');
   const unnamed = focusables.filter((el) => !named(el)).map((el) => el.outerHTML.slice(0, 80));
   const small = [...document.querySelectorAll('a[href], button, summary')].filter(vis).filter((el) => { const r = el.getBoundingClientRect(); return r.width < 24 && r.height < 24; }).map((el) => clean(el.innerText).slice(0, 30) || el.outerHTML.slice(0, 60));
   const over = all.filter(vis).filter((el) => el.getBoundingClientRect().right > W + 1).slice(0, 5).map((el) => el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 40));
@@ -164,6 +164,37 @@ function focusRing() {
   const st = () => { const cs = getComputedStyle(el); return `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}|${cs.boxShadow}|${cs.backgroundColor}`; };
   const on = st(); const outline = getComputedStyle(el).outlineStyle; el.blur(); const off = st();
   return { tag: el.tagName.toLowerCase(), text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 40), ring: on !== off && outline !== 'none' };
+}
+
+/** Spec 7.3: the registry filter narrows rows and shows the empty state; Q3 its script size. */
+export async function filterCheck(urlFor) {
+  const { cdp, close } = await launch(9335);
+  const errors = [];
+  try {
+    const tab = await newTab(cdp, { width: 1440, height: 900 });
+    await tab.goto(urlFor('/registry/'));
+    const r = await tab.evalJs(async () => {
+      const f = document.querySelector('form.filter');
+      const rows = [...document.querySelectorAll('table.reg tbody tr')];
+      const shown = () => rows.filter((x) => !x.hidden);
+      const set = async (name, v) => { f.elements[name].value = v; f.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((ok) => setTimeout(ok, 50)); };
+      const out = { visibleForm: !f.hidden, total: rows.length };
+      await set('q', 'no-such-model-id');
+      out.none = shown().length; out.emptyShown = !document.querySelector('.filter-empty').hidden;
+      await set('q', 'gpt-4o');
+      out.gpt4o = shown().map((x) => x.dataset.text).every((t) => t.includes('gpt-4o')) && shown().length;
+      out.emptyAfter = !document.querySelector('.filter-empty').hidden;
+      await set('q', ''); await set('vendor', 'anthropic');
+      out.anthropicOnly = shown().every((x) => x.dataset.vendor === 'anthropic') && shown().length;
+      return out;
+    });
+    if (!r.visibleForm) errors.push('the filter form stays hidden with JavaScript on');
+    if (r.none !== 0 || !r.emptyShown) errors.push(`an unknown id leaves ${r.none} rows and the empty state ${r.emptyShown ? 'shown' : 'hidden'}`);
+    if (!r.gpt4o || r.emptyAfter) errors.push('searching gpt-4o does not narrow to matching rows');
+    if (!r.anthropicOnly) errors.push('the vendor filter does not narrow to that vendor');
+    await tab.close();
+  } finally { close(); }
+  return errors;
 }
 
 export async function probe(urlFor, pages, outDir) {

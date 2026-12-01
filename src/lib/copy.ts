@@ -146,6 +146,15 @@ export const C38 =
   'This site aims to meet WCAG 2.2 AA. Every build is checked for contrast, keyboard focus, labels and page weight; the latest results are below.';
 
 // ---- Registry (spec 7.3, S1, S6) ----
+export const REGISTRY_HEAD = 'Model retirement dates.';
+export const VENDOR_HEAD = (vendor: string) => `${vendor} model retirement dates.`;
+export const REGISTRY_TITLE = 'Model retirement dates for OpenAI, Anthropic and Google | Modelpin';
+export const REGISTRY_DESC = (n: number) =>
+  `Shutdown dates for ${n} model ids from OpenAI, Anthropic and Google, each read from the vendor's own page or API on the day shown.`;
+export const VENDOR_DESC = (vendor: string, n: number) =>
+  `Shutdown dates for ${n} ${vendor} model ids, each read from ${vendor}'s own page or API on the day shown.`;
+export const VENDOR_SOURCES = 'Pages these dates were read from';
+export const FEED_TITLE = 'Modelpin: model shutdown dates';
 export const REGISTRY_FRESH = (version: string, oldest: string, newest: string) =>
   `From modelpin ${version}, entries read ${fmtDate(oldest)} to ${fmtDate(newest)}. Modelpin does not poll vendors.`;
 export const REGISTRY_EMPTY = (n: number) =>
@@ -187,4 +196,16 @@ export const L = {
   note: 'Registry note',
   quickstart: 'Quickstart',
   none: 'None announced',
+  filter: 'Filter the registry',
+  apply: 'Filter',
+  vendor: 'Vendor',
+  allVendors: 'All vendors',
+  anyStatus: 'Any status',
+  search: 'Model id',
+  searchHint: 'gpt-4o, claude, gemini',
+  colModel: 'Model id',
+  colLeft: 'Countdown',
+  colRead: 'Read from',
+  feed: 'Atom feed of shutdown dates',
+  json: 'The registry as JSON',
 };

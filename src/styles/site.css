@@ -120,8 +120,56 @@ code, pre, kbd, .mono { font-family: var(--mono); font-variant-ligatures: none; 
 .check p { margin-top: 12px; font-size: var(--fs-6); color: var(--text-2); }
 .card-w h2 { font: 700 var(--fs-4)/1.2 var(--sans); letter-spacing: -0.02em; }
 
+/* ---- registry index and vendor pages ---- */
+[hidden] { display: none !important; }
+.reg-page h1 { margin-top: 64px; max-width: 19.5em; }
+.reg-page .crumbs + h1 { margin-top: 18px; }
+.fresh { margin-top: 24px; color: var(--text-2); max-width: 46em; }
+.machine { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: var(--fs-6); }
+.machine a { padding: 4px 0; }
+.filter { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-top: 40px; }
+.filter label { display: grid; gap: 6px; font-size: var(--fs-7); color: var(--text-2); }
+.filter .f-q { flex: 1 1 280px; max-width: 420px; }
+.filter input, .filter select {
+  font: 400 var(--fs-6)/1.2 var(--sans); color: var(--ink); background: var(--white);
+  border: 1px solid #d9cfc3; border-radius: 12px; padding: 11px 14px; min-height: 44px;
+}
+.filter input { font-family: var(--mono); }
+.filter-empty { margin-top: 24px; padding: 20px 24px; background: var(--white); border-radius: 16px; color: var(--text-2); }
+.table-wrap { margin-top: 24px; background: var(--white); border-radius: 24px; overflow-x: auto; }
+table.reg { width: 100%; border-collapse: collapse; font-size: var(--fs-6); }
+table.reg th, table.reg td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--hair); }
+table.reg thead th { font-size: var(--fs-7); font-weight: 600; color: var(--text-2); white-space: nowrap; background: var(--white); }
+table.reg tbody tr:last-child > * { border-bottom: 0; }
+table.reg th[scope='row'] { position: sticky; left: 0; background: var(--white); font-weight: 400; min-width: 15em; }
+table.reg thead th:first-child { position: sticky; left: 0; z-index: 1; }
+table.reg .id { font-weight: 600; text-decoration: none; }
+table.reg .id:hover { text-decoration: underline; }
+table.reg .al { display: block; margin-top: 4px; font-size: var(--fs-7); color: var(--grey); }
+table.reg td { color: var(--text-2); }
+table.reg td.soon { color: var(--soon); font-weight: 600; }
+table.reg td[data-label='Countdown'], table.reg td[data-label='Shutdown'] { white-space: nowrap; }
+table.reg td a { color: var(--text-2); }
+.sources { margin-top: 64px; }
+.sources ul { margin-top: 16px; padding-left: 1.2em; color: var(--text-2); font-size: var(--fs-6); }
+.sources li + li { margin-top: 8px; }
+.sources a { overflow-wrap: anywhere; }
+
 @media (max-width: 1080px) {
   .model .grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .reg-page h1 { margin-top: 36px; }
+  .table-wrap { background: transparent; border-radius: 0; overflow: visible; }
+  table.reg, table.reg tbody, table.reg tr, table.reg th, table.reg td { display: block; }
+  table.reg thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.reg tr { background: var(--white); border-radius: 22px; padding: 18px 20px; margin-bottom: 12px; }
+  table.reg th[scope='row'] { position: static; min-width: 0; padding: 0 0 8px; border: 0; }
+  table.reg th[scope='row'] .id { font-size: var(--fs-5); overflow-wrap: anywhere; }
+  table.reg td { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 12px; padding: 6px 0; border: 0; overflow-wrap: anywhere; }
+  table.reg td::before { content: attr(data-label); color: var(--grey); font-weight: 400; }
+  table.reg td:empty { display: none; }
+  .filter .f-q { max-width: none; }
 }
 @media (max-width: 760px) {
   .site-header .in { height: 56px; gap: 16px; }

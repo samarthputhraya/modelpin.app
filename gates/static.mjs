@@ -139,8 +139,27 @@ export function counts() {
     if (!h.includes(esc(e.notes))) errors.push(`${p.slug}: no vendor note`);
     if (!h.includes(`<h1>${esc(p.slug)}</h1>`)) errors.push(`${p.slug}: h1 is not the id`);
   }
+  // Q20: machine files. /registry.json is the shipped file, byte for byte.
+  for (const p of ['registry.json', 'feeds/retirements.xml', 'sitemap.xml', 'robots.txt']) {
+    if (!fs.existsSync(path.join(DIST, p))) errors.push(`missing /${p}`);
+  }
+  if (fs.existsSync(path.join(DIST, 'registry.json'))
+    && read(path.join(DIST, 'registry.json')) !== read(path.join(GEN, 'registry-shipped.json'))) {
+    errors.push('/registry.json differs from the registry the release ships');
+  }
+  const sitemap = fs.existsSync(path.join(DIST, 'sitemap.xml')) ? read(path.join(DIST, 'sitemap.xml')) : '';
+  const b = base();
   for (const f of walk(DIST, ['.html'])) {
     const h = read(f);
+    const sp = sitePath(f);
+    if (!sp.endsWith('.html') && !sitemap.includes(`${b.slice(0, -1)}${sp}</loc>`)) errors.push(`${sp}: not in sitemap.xml`);
+    // S5: every page has a social image, and it was rendered
+    const og = h.match(/<meta property="og:image" content="([^"]+)"/);
+    if (!og) errors.push(`${sp}: no og:image`);
+    else {
+      const p = new URL(og[1].replace(/&amp;/g, '&')).pathname;
+      if (!targetFile('/' + p.slice(b.length))) errors.push(`${sp}: social image ${p} was not rendered`);
+    }
     const m = h.match(/<p id="built" data-version="([^"]+)"/);
     if (!m) errors.push(`${rel(f)}: no built-from stamp`);
     else if (m[1] !== build.version || !/^v\d+\.\d+\.\d+$/.test(build.tag)) errors.push(`${rel(f)}: stamp ${m[1]} is not the release ${build.tag}`);

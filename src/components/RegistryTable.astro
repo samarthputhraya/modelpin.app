@@ -1,0 +1,52 @@
+---
+// The registry table (spec 6): id pinned first, then vendor, status, date, countdown, replacement,
+// source. Complete without JavaScript; on phones each row becomes a card with the id first.
+import { C13_NO_REPLACEMENT, L, c13When } from '../lib/copy';
+import { byShutdown, fmtDate, href, isSoon, modelPath, pageFor, type Entry } from '../lib/site';
+interface Props { entries: Entry[]; showVendor?: boolean; caption: string }
+const { entries, showVendor = true, caption } = Astro.props;
+const rows = byShutdown(entries);
+---
+<div class="table-wrap">
+  <table class="reg">
+    <caption class="vh">{caption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{L.colModel}</th>
+        {showVendor && <th scope="col">{L.vendor}</th>}
+        <th scope="col">{L.status}</th>
+        <th scope="col">{L.shutdown}</th>
+        <th scope="col">{L.colLeft}</th>
+        <th scope="col">{L.replacement}</th>
+        <th scope="col">{L.colRead}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((e) => {
+        const rp = e.replacementId ? pageFor(e.replacementId) : undefined;
+        return (
+          <tr data-vendor={e.vendor} data-status={e.status} data-text={[e.id, ...e.aliases, e.replacementId ?? ''].join(' ').toLowerCase()}>
+            <th scope="row">
+              <a class="mono id" href={href(modelPath(e.vendor, e.id))}>{e.id}</a>
+              {e.aliases.length ? <span class="al mono">{e.aliases.join(', ')}</span> : null}
+            </th>
+            {showVendor && <td data-label={L.vendor}>{e.vendorName}</td>}
+            <td data-label={L.status}>{e.status}</td>
+            <td data-label={L.shutdown}>{e.retiredAt ? <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time> : L.none}</td>
+            <td data-label={L.colLeft} class={isSoon(e.daysLeft) ? 'soon' : undefined}>
+              {e.retiredAt && e.daysLeft !== null ? c13When(e.daysLeft, e.retiredAt) : null}
+            </td>
+            <td data-label={L.replacement}>
+              {e.replacementId
+                ? (rp ? <a class="mono" href={href(modelPath(rp.vendor, rp.slug))}>{e.replacementId}</a> : <span class="mono">{e.replacementId}</span>)
+                : C13_NO_REPLACEMENT}
+            </td>
+            <td data-label={L.colRead}>
+              <span><a href={e.sourceUrl} rel="noopener">{e.sourceHost}</a>, <time datetime={e.fetchedAt}>{fmtDate(e.fetchedAt)}</time></span>
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>

@@ -324,7 +324,9 @@ export function engineText() {
     const h = read(f);
     const where = rel(f);
     const csps = [...h.matchAll(/<meta http-equiv="content-security-policy" content="([^"]*)"/gi)];
-    if (csps.length !== 1) errors.push(`${where}: ${csps.length} CSP meta tags (want exactly 1)`);
+    // count every spelling, so an injected second policy with other quoting is not missed
+    const anyCsp = (h.match(/http-equiv\s*=\s*["']?content-security-policy/gi) || []).length;
+    if (csps.length !== 1 || anyCsp !== 1) errors.push(`${where}: ${anyCsp} CSP meta tags (want exactly 1)`);
     if (csps.length) {
       const policy = csps[0][1].replace(/&#39;/g, "'");
       const d = Object.fromEntries(policy.split(';').map((x) => x.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
@@ -338,7 +340,8 @@ export function engineText() {
         }
       }
       const at = h.indexOf(csps[0][0]);
-      const first = h.search(/<script\b|<link[^>]+rel="stylesheet"/);
+      // case-insensitive: injected markup may write <SCRIPT> or REL=STYLESHEET (CodeQL, PR #10)
+      const first = h.search(/<script\b|<link[^>]+rel=["']?stylesheet/i);
       if (first !== -1 && first < at) errors.push(`${where}: a script or stylesheet comes before the CSP`);
     }
     const bad = [
@@ -349,7 +352,7 @@ export function engineText() {
       [/<form\b[^>]*\saction\s*=\s*["']?(?:https?:)?\/\//i, 'form posting off the site'],
     ];
     for (const [re, what] of bad) if (re.test(h)) errors.push(`${where}: ${what}`);
-    for (const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    for (const m of h.matchAll(/<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
       if (/[<>]/.test(m[1])) errors.push(`${where}: JSON-LD holds a raw < or >`);
       try { JSON.parse(m[1]); } catch { errors.push(`${where}: JSON-LD is not valid JSON`); }
     }

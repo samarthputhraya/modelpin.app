@@ -39,15 +39,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        # A deploy still running may already serve new bytes: wait for it to finish first.
+        # A deploy still running may already serve new bytes: wait until no deploy is running.
+        # Every in-flight run, not only the newest: measured 2026-12-02, a queued deploy was
+        # cancelled (superseded) while an older one was still publishing, and a watch that
+        # waited only for the newest went on while the site was changing.
         # The run is picked by its own conclusion, not by `--status success`: measured
         # 2026-12-02, that filter left out a deploy that had succeeded minutes earlier and
         # returned the one before it, whose files the live site no longer serves.
         run: |
-          inflight="$(gh run list -R "$REPO" --workflow deploy.yml --limit 1 --json databaseId,status --jq '.[0] | select(.status != "completed") | .databaseId')"
-          if [ -n "$inflight" ]; then
+          for _ in 1 2 3 4 5 6; do
+            inflight="$(gh run list -R "$REPO" --workflow deploy.yml --limit 10 --json databaseId,status --jq '[.[] | select(.status != "completed")][0].databaseId // empty')"
+            [ -z "$inflight" ] && break
             gh run watch "$inflight" -R "$REPO" > /dev/null || true
-          fi
+          done
           run_id="$(gh run list -R "$REPO" --workflow deploy.yml --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId')"
           mkdir -p manifest
           if [ -n "$run_id" ]; then

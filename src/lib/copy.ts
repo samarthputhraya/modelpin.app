@@ -146,6 +146,10 @@ export const C33_SHORT = 'Vendors change dates; check their page before you act 
 export const C34 = 'This site sets no cookies and stores nothing in your browser.';
 export const C35 =
   'Visits are counted with GoatCounter. It sets no cookies and does not store IP addresses; it holds your IP address and browser string in memory for up to 8 hours to tell visits apart, then discards them. This is the one third-party request this site makes. Source: goatcounter.com/help/privacy, read 30 Nov 2026.';
+export const C35_SENT = // NEW (security assessment 2026-12, P-01): what one count sends and what GoatCounter keeps
+  'Each count sends GoatCounter the page\'s path and title and, if a link on another site brought you here, that site\'s address without its path (for example https://news.ycombinator.com). It sends no query string, and no screen size or other device details. From the request itself, GoatCounter records your browser, operating system, language and country. It keeps these, the page and the referring site as counts per day or hour. Source: goatcounter.com/help/privacy, read 3 Dec 2026.';
+export const C35_BASIS = // NEW (P-01): the GDPR basics
+  'I, Samartha Puthraya, run this site and am responsible for the data it collects. I count visits to see which pages are read and which sites send readers; the legal basis is legitimate interest under the GDPR, Article 6(1)(f). GoatCounter (counting) and GitHub (hosting) receive the data described above. You can object to the counting under Article 21, or ask what is held about you, at contact@modelpin.app; the counts are not tied to a person, so there may be nothing to find. You can also complain to your data protection authority.';
 export const C36 = "GitHub Pages, which hosts this site, logs visitors' IP addresses for security purposes.";
 export const C37 =
   'Report a vulnerability privately through GitHub\'s private vulnerability reporting. I aim to acknowledge a report within 72 hours.';

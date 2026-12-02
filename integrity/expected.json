@@ -1,0 +1,36 @@
+{
+  "_about": "What scripts/integrity_watch.mjs expects of the live site, its DNS, its certificate, the PyPI release and the Action's v1 tag. Each DNS entry lists the record sets that are acceptable; change this file in the same pull request as any planned DNS change. Measured 2026-12-01/02 (ops security assessment).",
+  "site": "https://modelpin.app",
+  "dns": {
+    "modelpin.app A": [["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"]],
+    "modelpin.app AAAA": [["2606:50c0:8000::153", "2606:50c0:8001::153", "2606:50c0:8002::153", "2606:50c0:8003::153"]],
+    "www.modelpin.app CNAME": [["samarthputhraya.github.io."]],
+    "modelpin.app MX": [["10 mx1.improvmx.com.", "20 mx2.improvmx.com."]],
+    "modelpin.app NS": [["cosmos.dns-parking.com.", "nova.dns-parking.com."]],
+    "modelpin.app CAA": [
+      [],
+      ["0 iodef \"mailto:dmarc@modelpin.app\"", "0 issue \"letsencrypt.org\"", "0 issuewild \";\""]
+    ],
+    "_dmarc.modelpin.app TXT": [
+      ["v=DMARC1; p=reject"],
+      ["v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@modelpin.app"]
+    ]
+  },
+  "txt_must_include": {
+    "modelpin.app": ["v=spf1 include:spf.improvmx.com -all"]
+  },
+  "tls": { "host": "modelpin.app", "issuer_org": "Let's Encrypt", "min_days_left": 14 },
+  "pypi": {
+    "project": "modelpin",
+    "publisher_repository": "samarthputhraya/modelpin",
+    "workflow": "release.yml",
+    "environment": "pypi",
+    "no_provenance_allowed": [
+      "modelpin-0.1.0-py3-none-any.whl",
+      "modelpin-0.1.0.tar.gz",
+      "modelpin-0.1.1-py3-none-any.whl",
+      "modelpin-0.1.1.tar.gz"
+    ]
+  },
+  "engine_repo": "samarthputhraya/Modelpin"
+}

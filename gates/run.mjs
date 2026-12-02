@@ -40,6 +40,7 @@ await gate('unit', S.unit);
 await gate('digits', S.digits);
 await gate('banned', S.banned);
 await gate('inline', S.inline);
+await gate('engine-text', S.engineText);
 await gate('links', S.links);
 await gate('counts', S.counts);
 await gate('weight', S.weight);

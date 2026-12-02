@@ -6,6 +6,7 @@
 import { Marked, Renderer, type Token, type Tokens } from 'marked';
 import docs from '../data/generated/docs.json';
 import { build } from './site';
+import { rawHtmlAsText } from './safe-html';
 
 export { docs };
 
@@ -123,6 +124,11 @@ export function render(md: string, source: string, base: (p: string) => string):
     const tag = token.header ? 'th' : 'td';
     const cls = token.align ? ` class="al-${token.align}"` : '';
     return `<${tag}${cls}>${this.parser.parseInline(token.tokens)}</${tag}>\n`;
+  };
+  // Raw HTML in a release document is shown as text, never rendered (security assessment
+  // 2026-12, W-01): the CSP stops script, but not a link, a form or a meta refresh.
+  renderer.html = function (token: Tokens.HTML | Tokens.Tag) {
+    return rawHtmlAsText(token.text);
   };
   renderer.code = function (this: Renderer, token: Tokens.Code) {
     const esc = token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

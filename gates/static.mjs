@@ -75,7 +75,10 @@ export function inline() {
     }
     if (/<style\b/.test(h)) errors.push(`${rel(f)}: inline <style>`);
     if (/\sstyle="/.test(h.replace(/<svg\b[\s\S]*?<\/svg>/g, ''))) errors.push(`${rel(f)}: style attribute`);
-    if (/\son[a-z]+="/.test(h)) errors.push(`${rel(f)}: inline event handler`);
+    // any quoting style (the first version matched double quotes only): an attribute named on*
+    for (const tag of h.matchAll(/<[a-zA-Z][^>]*>/g)) {
+      if (/\son[a-z]+\s*=/i.test(tag[0])) { errors.push(`${rel(f)}: inline event handler`); break; }
+    }
   }
   for (const f of walk(DIST, ['.js', '.mjs'])) {
     const s = read(f);
@@ -278,5 +281,81 @@ export async function unit() {
   eq(copy.modelAnswer('x', '2026-11-28', -3), 'x shut down on 28 Nov 2026.', 'S6 past');
   eq(copy.modelAnswer('x', '2027-01-14', 44), 'x shuts down on 14 Jan 2027.', 'S6 future');
   eq(copy.modelTitle('x', null), 'x retirement date: none announced | Modelpin', 'S1 title');
+
+  // W-01..W-03 (security assessment 2026-12): engine text is data, never markup.
+  const safe = await import('../src/lib/safe-html.ts');
+  const { Marked, Renderer } = await import('marked');
+  const md = new Marked({ gfm: true });
+  const r = new Renderer();
+  r.html = (t) => safe.rawHtmlAsText(t.text);
+  md.use({ renderer: r });
+  const hostile = [
+    '<meta http-equiv="refresh" content="0;url=https://evil.example/">',
+    '<a href="https://evil.example/">phish</a>',
+    '<form action="https://evil.example/"><input name=q></form>',
+    'text <img src=x onerror=alert(1)> more',
+    '<!-- mp:smoke -->',
+    '<script>alert(1)</script>',
+  ].join('\n\n');
+  const out = md.parse(hostile);
+  for (const live of ['<meta', '<a href="https://evil', '<form', '<img', '<script', 'mp:smoke']) {
+    if (out.includes(live)) errors.push(`W-01: raw HTML rendered live: ${live}`);
+  }
+  if (!out.includes('&lt;a href=&quot;https://evil.example/&quot;&gt;phish&lt;/a&gt;')) errors.push('W-01: raw HTML not shown as text');
+  const ld = safe.jsonForScript({ name: '</script><meta http-equiv=refresh content="0;url=x">&' });
+  if (/[<>&]/.test(ld)) errors.push(`W-02: JSON-LD keeps a raw < > or &: ${ld}`);
+  eq(JSON.parse(ld).name, '</script><meta http-equiv=refresh content="0;url=x">&', 'W-02 round trip');
+  eq(safe.safeHttpUrl('javascript:alert(1)'), null, 'W-03 javascript: url');
+  eq(safe.safeHttpUrl('https://platform.openai.com/docs'), 'https://platform.openai.com/docs', 'W-03 https url');
+  return errors;
+}
+
+
+/**
+ * W-01..W-04 (security assessment 2026-12): what the CSP cannot stop must not be in the build.
+ * Every page carries the same strict CSP before any script or stylesheet, and no page holds a
+ * redirect, a base override, a frame, a plugin, a javascript:/data: link, a form that posts off
+ * the site, or a JSON-LD block that is not plain JSON.
+ */
+export function engineText() {
+  const errors = [];
+  const ALLOWED_HOSTS = ['https://modelpin.goatcounter.com'];
+  for (const f of walk(DIST, ['.html'])) {
+    const h = read(f);
+    const where = rel(f);
+    const csps = [...h.matchAll(/<meta http-equiv="content-security-policy" content="([^"]*)"/gi)];
+    // count every spelling, so an injected second policy with other quoting is not missed
+    const anyCsp = (h.match(/http-equiv\s*=\s*["']?content-security-policy/gi) || []).length;
+    if (csps.length !== 1 || anyCsp !== 1) errors.push(`${where}: ${anyCsp} CSP meta tags (want exactly 1)`);
+    if (csps.length) {
+      const policy = csps[0][1].replace(/&#39;/g, "'");
+      const d = Object.fromEntries(policy.split(';').map((x) => x.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
+      for (const [k, want] of [['default-src', "'self'"], ['script-src', "'self'"], ['object-src', "'none'"], ['base-uri', "'self'"], ['form-action', "'self'"]]) {
+        if (!d[k] || d[k].join(' ') !== want) errors.push(`${where}: CSP ${k} is "${(d[k] || []).join(' ')}", want ${want}`);
+      }
+      for (const [k, v] of Object.entries(d)) {
+        for (const src of v) {
+          if (/unsafe-|^\*$|^https?:$|^data:$/.test(src) && !(k === 'img-src' && src === 'data:')) errors.push(`${where}: CSP ${k} allows ${src}`);
+          if (/^https?:\/\//.test(src) && !ALLOWED_HOSTS.includes(src)) errors.push(`${where}: CSP ${k} allows host ${src}`);
+        }
+      }
+      const at = h.indexOf(csps[0][0]);
+      // case-insensitive: injected markup may write <SCRIPT> or REL=STYLESHEET (CodeQL, PR #10)
+      const first = h.search(/<script\b|<link[^>]+rel=["']?stylesheet/i);
+      if (first !== -1 && first < at) errors.push(`${where}: a script or stylesheet comes before the CSP`);
+    }
+    const bad = [
+      [/<meta[^>]+http-equiv="?refresh/i, 'meta refresh'],
+      [/<base\b/i, '<base>'],
+      [/<(?:iframe|frame|object|embed|applet)\b/i, 'frame or plugin element'],
+      [/\s(?:href|src|action|formaction|xlink:href)\s*=\s*["']?\s*(?:javascript|data|vbscript):/i, 'javascript:/data: URL'],
+      [/<form\b[^>]*\saction\s*=\s*["']?(?:https?:)?\/\//i, 'form posting off the site'],
+    ];
+    for (const [re, what] of bad) if (re.test(h)) errors.push(`${where}: ${what}`);
+    for (const m of h.matchAll(/<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+      if (/[<>]/.test(m[1])) errors.push(`${where}: JSON-LD holds a raw < or >`);
+      try { JSON.parse(m[1]); } catch { errors.push(`${where}: JSON-LD is not valid JSON`); }
+    }
+  }
   return errors;
 }

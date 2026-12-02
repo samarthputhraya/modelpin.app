@@ -36,8 +36,12 @@ export function serve(port = 4321) {
     const b = base();
     if (u === b.slice(0, -1)) { res.writeHead(301, { location: b }); return res.end(); }
     let f = resolveFile(u);
-    if (!f && !path.extname(u.split('?')[0]) && !u.split('?')[0].endsWith('/') && resolveFile(u.split('?')[0] + '/')) {
-      res.writeHead(301, { location: u.split('?')[0] + '/' });
+    const p = u.split('?')[0];
+    // A path that starts with // or /\ would make the redirect below leave this server (a
+    // protocol-relative URL). Only plain site paths are redirected.
+    const plain = p.startsWith('/') && !p.startsWith('//') && !p.startsWith('/\\');
+    if (!f && plain && !path.extname(p) && !p.endsWith('/') && resolveFile(p + '/')) {
+      res.writeHead(301, { location: p + '/' });
       return res.end();
     }
     let status = 200;

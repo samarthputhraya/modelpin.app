@@ -65,6 +65,18 @@ jobs:
           name: gates
           path: gates/out
           retention-days: 14
+      # MP-428: the hash of every file this deploy ships, kept 90 days, so the integrity watch can
+      # prove the live site serves exactly these bytes. Every step that writes dist/ is above.
+      - name: Integrity manifest
+        if: inputs.pages
+        run: node scripts/manifest.mjs dist > integrity-manifest.json
+      - name: Keep the integrity manifest
+        if: inputs.pages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: integrity-manifest
+          path: integrity-manifest.json
+          retention-days: 90
       - name: Pages artifact
         if: inputs.pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0

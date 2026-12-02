@@ -1,0 +1,57 @@
+name: Integrity watch
+
+# Every six hours, and by hand: proves the live site still serves exactly the bytes the last
+# deploy shipped, and that DNS, the TLS certificate, the engine's PyPI provenance and the
+# Action's `v1` tag are what integrity/expected.json says. Public data only; no secrets.
+# A failed run is the alarm (GitHub emails the repository owner). Response steps: the private
+# incident runbook. `prove: true` adds one deliberately wrong expectation, to show the alarm.
+on:
+  schedule:
+    - cron: '40 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      prove:
+        description: 'Add a deliberately wrong expectation (the run must fail)'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: integrity-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read  # check out the expectations and the script
+      actions: read   # download the last deploy's integrity manifest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: '24'
+      - name: Download the last successful deploy's manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          run_id="$(gh run list -R "$REPO" --workflow deploy.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          mkdir -p manifest
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" -R "$REPO" -n integrity-manifest -D manifest || true
+          fi
+      - name: Check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROVE: ${{ inputs.prove }}
+        run: |
+          if [ "$PROVE" = "true" ]; then
+            node scripts/integrity_watch.mjs manifest/integrity-manifest.json --prove
+          else
+            node scripts/integrity_watch.mjs manifest/integrity-manifest.json
+          fi

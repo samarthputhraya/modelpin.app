@@ -1,0 +1,35 @@
+# Dependabot version updates. Security updates are switched on in the repository settings and
+# ignore this file's schedule and cooldown, so a fix for a known vulnerability is not delayed.
+#
+# Cooldown: a new release waits a week (a month for a major version) before it is proposed, so a
+# freshly published compromised release has time to be found and pulled from the registry before
+# it reaches a pull request. Every proposal still has to pass the `build` check, which runs every
+# gate that blocks a deploy.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    open-pull-requests-limit: 5

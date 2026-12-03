@@ -1,5 +1,5 @@
 {
-  "_about": "What scripts/integrity_watch.mjs expects of the live site, its DNS, its certificate, the PyPI release and the Action's v1 tag. Each DNS entry lists the record sets that are acceptable; change this file in the same pull request as any planned DNS change. Measured 2026-12-01/02 (ops security assessment).",
+  "_about": "What scripts/integrity_watch.mjs expects of the live site, its DNS, its certificate, the PyPI release and the Action's v1 tag. Each DNS entry lists the record sets that are acceptable; change this file in the same pull request as any planned DNS change. Measured 2026-12-01/02; CAA, DMARC and TLS-RPT as set on 2026-12-03 (the host refuses issuewild \";\", so wildcards fall under the issue record).",
   "site": "https://modelpin.app",
   "dns": {
     "modelpin.app A": [["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"]],
@@ -7,14 +7,9 @@
     "www.modelpin.app CNAME": [["samarthputhraya.github.io."]],
     "modelpin.app MX": [["10 mx1.improvmx.com.", "20 mx2.improvmx.com."]],
     "modelpin.app NS": [["cosmos.dns-parking.com.", "nova.dns-parking.com."]],
-    "modelpin.app CAA": [
-      [],
-      ["0 iodef \"mailto:dmarc@modelpin.app\"", "0 issue \"letsencrypt.org\"", "0 issuewild \";\""]
-    ],
-    "_dmarc.modelpin.app TXT": [
-      ["v=DMARC1; p=reject"],
-      ["v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@modelpin.app"]
-    ]
+    "modelpin.app CAA": [["0 iodef \"mailto:dmarc@modelpin.app\"", "0 issue \"letsencrypt.org\""]],
+    "_dmarc.modelpin.app TXT": [["v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@modelpin.app"]],
+    "_smtp._tls.modelpin.app TXT": [["v=TLSRPTv1; rua=mailto:tlsrpt@modelpin.app"]]
   },
   "txt_must_include": {
     "modelpin.app": ["v=spf1 include:spf.improvmx.com -all"]

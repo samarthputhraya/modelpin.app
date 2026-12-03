@@ -179,7 +179,26 @@ async function checkV1() {
   else notes.push(`v1: matches ${newest.r.ref.slice(10)} (${b.slice(0, 10)})`);
 }
 
-await Promise.all([checkSite(), checkDns(), checkTls(), checkPypi(), checkV1()]);
+// ---- 6. the MTA-STS policy is served exactly as published (ADR-0059 phase A). RFC 8461: the
+// policy is fetched over HTTPS, redirects must not be followed, and it is text/plain. A policy
+// change must also change the id in the _mta-sts TXT record, which section 2 checks.
+async function checkMtaSts() {
+  const want = expected.mta_sts;
+  if (!want) return;
+  try {
+    const r = await get(want.url, { redirect: 'manual' });
+    const type = r.headers.get('content-type') || '';
+    const body = (await r.text()).replace(/\r\n/g, '\n').trim();
+    if (r.status !== 200) problems.push(`mta-sts: ${want.url} answered HTTP ${r.status}`);
+    else if (!type.startsWith('text/plain')) problems.push(`mta-sts: content-type is "${type}", not text/plain`);
+    else if (body !== want.policy.join('\n')) problems.push('mta-sts: the served policy differs from integrity/expected.json');
+    else notes.push(`mta-sts: policy served as published (${want.policy.find((l) => l.startsWith('mode:'))})`);
+  } catch (e) {
+    problems.push(`mta-sts: ${e.message}`);
+  }
+}
+
+await Promise.all([checkSite(), checkDns(), checkTls(), checkPypi(), checkV1(), checkMtaSts()]);
 for (const n of notes) console.log(`ok    ${n}`);
 if (problems.length) {
   for (const p of problems) console.log(`FAIL  ${p}`);

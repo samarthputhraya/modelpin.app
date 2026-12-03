@@ -153,6 +153,17 @@ export const C35_BASIS = // NEW (P-01): the GDPR basics
 export const C36 = "GitHub Pages, which hosts this site, logs visitors' IP addresses for security purposes.";
 export const C37 =
   'Report a vulnerability privately through GitHub\'s private vulnerability reporting. I aim to acknowledge a report within 72 hours.';
+// NEW (2026-12-03): how a release reaches PyPI. Lines 1, 3 and 4 can be checked on GitHub and PyPI; line 2's
+// "no PyPI API token" is the owner's account check of 2026-12-03. 0.1.0 and 0.1.1 have no attestation, hence
+// "since 0.1.2". A line about the hash-checked release toolchain is added once a release built with it is on PyPI.
+export const C39_HEAD = 'How a release is made';
+export const C39_ITEMS = [
+  'Every release since 0.1.2 was built by GitHub Actions from a tagged commit. The build refuses a commit that is not on main or has not passed the required checks.',
+  'Since 0.1.2, each upload has gone through PyPI Trusted Publishing, which uses a token that expires within 15 minutes. The project keeps no PyPI API token.',
+  'Each file of every release since 0.1.2 carries a signed attestation (PEP 740) naming the workflow and commit that built it.',
+  'Since 23 November 2026, a release tag such as v0.5.7 cannot be moved or deleted. The Action\'s v1 tag moves to each new release on purpose.',
+];
+export const C39_BADGE = 'OpenSSF Best Practices: passing';
 export const C38 =
   'This site aims to meet WCAG 2.2 AA. Every build is checked for contrast, keyboard focus, labels and page weight; the latest results are below.';
 

@@ -1,7 +1,7 @@
 ---
 // C37: private reporting and the acknowledgement aim; nothing about pending fixes (ADR-0054).
 import Base from '../layouts/Base.astro';
-import { C37, H, SECURITY_POLICY, SECURITY_REPORT, T } from '../lib/copy';
+import { C37, C39_BADGE, C39_HEAD, C39_ITEMS, H, SECURITY_POLICY, SECURITY_REPORT, T } from '../lib/copy';
 import { build } from '../lib/site';
 ---
 <Base title={T.security} description={C37} path="/security/" ogTitle={H.security} ogLine={C37}>
@@ -9,6 +9,12 @@ import { build } from '../lib/site';
     <h1 class="h-1">{H.security}</h1>
     <p class="lead-p">{C37}</p>
     <p><a class="pill" href={`${build.engineRepo}/security/advisories/new`} rel="noopener">{SECURITY_REPORT}</a></p>
-    <p><a href={`${build.engineAtTag}/SECURITY.md`} rel="noopener">{SECURITY_POLICY}</a></p>
+    {/* main's copy, not the release tag's: the tagged SECURITY.md still names an old version line as supported. */}
+    <p><a href={`${build.engineRepo}/blob/main/SECURITY.md`} rel="noopener">{SECURITY_POLICY}</a></p>
+    <h2>{C39_HEAD}</h2>
+    <ul>
+      {C39_ITEMS.map((item) => <li>{item}</li>)}
+    </ul>
+    <p><a href="https://www.bestpractices.dev/projects/17438" rel="noopener">{C39_BADGE}</a></p>
   </article>
 </Base>

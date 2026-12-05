@@ -1,5 +1,5 @@
 {
-  "_about": "What scripts/integrity_watch.mjs expects of the live site, its DNS, its certificate, the PyPI release and the Action's v1 tag. Each DNS entry lists the record sets that are acceptable; change this file in the same pull request as any planned DNS change. Measured 2026-12-01/02; CAA, DMARC, TLS-RPT and the MTA-STS records as set on 2026-12-03; mta_sts is the policy served at its URL, line by line (the host refuses issuewild \";\", so wildcards fall under the issue record).",
+  "_about": "What scripts/integrity_watch.mjs expects of the live site, its DNS, its certificate, the PyPI release and the Action's v1 tag. Each DNS entry lists the record sets that are acceptable; change this file in the same pull request as any planned DNS change. Measured 2026-12-01/02; CAA, DMARC, TLS-RPT and the MTA-STS records as set on 2026-12-03; the MTA-STS policy moved to enforce on 2026-12-05, and its TXT id accepts the old and the new value until the record change is confirmed; mta_sts is the policy served at its URL, line by line (the host refuses issuewild \";\", so wildcards fall under the issue record).",
   "site": "https://modelpin.app",
   "dns": {
     "modelpin.app A": [["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"]],
@@ -11,11 +11,11 @@
     "_dmarc.modelpin.app TXT": [["v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@modelpin.app"]],
     "_smtp._tls.modelpin.app TXT": [["v=TLSRPTv1; rua=mailto:tlsrpt@modelpin.app"]],
     "mta-sts.modelpin.app CNAME": [["samarthputhraya.github.io."]],
-    "_mta-sts.modelpin.app TXT": [["v=STSv1; id=20261203"]]
+    "_mta-sts.modelpin.app TXT": [["v=STSv1; id=20261203"], ["v=STSv1; id=20261205"]]
   },
   "mta_sts": {
     "url": "https://mta-sts.modelpin.app/.well-known/mta-sts.txt",
-    "policy": ["version: STSv1", "mode: testing", "mx: mx1.improvmx.com", "mx: mx2.improvmx.com", "max_age: 86400"]
+    "policy": ["version: STSv1", "mode: enforce", "mx: mx1.improvmx.com", "mx: mx2.improvmx.com", "max_age: 86400"]
   },
   "txt_must_include": {
     "modelpin.app": ["v=spf1 include:spf.improvmx.com -all"]

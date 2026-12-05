@@ -256,7 +256,10 @@ export async function pages() {
     if (/\d+\s*(USD|EUR|\$|€|£)|\$\s*\d/.test(text(read(f)))) errors.push('ADR-0056: the paid-check page shows a price');
   }
   const sec = path.join(DIST, 'security', 'index.html');
-  if (fs.existsSync(sec) && /advisor(y|ies) (is|are) (pending|coming)|0\.5\.8|audit|GHSA-|unfixed|pending fix/i.test(text(read(sec)))) errors.push('ADR-0054: the security page mentions a pending fix or audit');
+  // ADR-0054 embargo: the page must not hint at a fix that is not released. `0.5.8` and `GHSA-` left the
+  // pattern on 2026-12-05, when 0.5.8 reached PyPI and its three advisories were published; every page
+  // footer now names the engine release it was built from.
+  if (fs.existsSync(sec) && /advisor(y|ies) (is|are) (pending|coming)|audit|unfixed|pending fix/i.test(text(read(sec)))) errors.push('ADR-0054: the security page mentions a pending fix or audit');
   const txt = path.join(DIST, '.well-known', 'security.txt');
   if (!fs.existsSync(txt)) errors.push('missing /.well-known/security.txt');
   else {

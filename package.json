@@ -16,12 +16,12 @@
     "serve": "node scripts/serve.mjs"
   },
   "dependencies": {
-    "astro": "7.4.13",
+    "astro": "7.4.14",
     "marked": "18.4.0",
     "three": "0.187.0"
   },
   "devDependencies": {
-    "html-validate": "11.24.0",
-    "lighthouse": "13.6.0"
+    "html-validate": "11.27.0",
+    "lighthouse": "13.7.0"
   }
 }

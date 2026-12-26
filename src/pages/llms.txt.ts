@@ -1,8 +1,8 @@
 // /llms.txt (Q20): what Modelpin is, in the published sentence, and where the plain-text pages are.
 import type { APIContext } from 'astro';
 import { docs } from '../lib/markdown';
-import { absolute, registry } from '../lib/site';
-import { C3_SENTENCE, LLMS_INTRO, REGISTRY_DESC } from '../lib/copy';
+import { absolute, dayPath, fmtDateLong, registry } from '../lib/site';
+import { C3_SENTENCE, DAY_HEAD, L, LLMS_INTRO, REGISTRY_DESC } from '../lib/copy';
 
 export function GET({ site }: APIContext) {
   const a = (p: string) => absolute(p, site);
@@ -22,6 +22,10 @@ export function GET({ site }: APIContext) {
     '',
     '## Reports',
     ...docs.reports.map((r) => `- [${r.title}](${twin(r.path)})`),
+    '',
+    `## ${L.shutdowns}`,
+    `- [${L.byDay}](${a('/shutdowns/')})`,
+    ...registry.days.map((d) => `- [${fmtDateLong(d.date)}](${a(dayPath(d.date))}): ${DAY_HEAD(d.vendors, d.date, d.daysLeft)} ${d.ids.join(', ')}`),
     '',
     '## Data',
     `- [Model retirement registry, JSON](${a('/registry.json')}): ${REGISTRY_DESC(registry.counts.entries)}`,

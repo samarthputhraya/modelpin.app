@@ -21,6 +21,7 @@ export const LINKS = {
   anthropic: local('Anthropic', '/registry/anthropic/'),
   google: local('Google', '/registry/google/'),
   all: local('All models', '/registry/'),
+  byDay: local('Shutdown dates', '/shutdowns/'),
   demo: local('Run the demo', '/#try'),
   github: remote('GitHub', build.engineRepo),
   docs: local('Docs', '/docs/'),
@@ -44,7 +45,7 @@ export const HEADER = [LINKS.registry, LINKS.docs, LINKS.reports, LINKS.method, 
 
 export const FOOTER: { head: string; links: NavLink[] }[] = [
   { head: 'Product', links: [LINKS.quickstart, LINKS.action, LINKS.cli] },
-  { head: 'Registry', links: [LINKS.all, LINKS.openai, LINKS.anthropic, LINKS.google] },
+  { head: 'Registry', links: [LINKS.all, LINKS.byDay, LINKS.openai, LINKS.anthropic, LINKS.google] },
   { head: 'Evidence', links: [LINKS.method, LINKS.reports, LINKS.canary] },
   { head: 'Project', links: [LINKS.about, ...(paidOn ? [LINKS.paid] : []), LINKS.security, LINKS.changelog] },
 ];

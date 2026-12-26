@@ -22,6 +22,7 @@ export function walk(dir, ext) {
 
 const read = (f) => fs.readFileSync(f, 'utf8');
 const gz = (buf) => zlib.gzipSync(buf, { level: 9 }).length;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const rel = (f) => path.relative(ROOT, f).replaceAll('\\', '/');
 /** dist file -> its site path ("/registry/openai/x/") */
 export const sitePath = (f) => '/' + path.relative(DIST, f).replaceAll('\\', '/').replace(/index\.html$/, '');
@@ -133,7 +134,6 @@ export function counts() {
   const models = walk(path.join(DIST, 'registry'), ['index.html']).filter((f) => sitePath(f).split('/').length === 5);
   if (models.length !== reg.counts.pages) errors.push(`model pages ${models.length}, registry pages ${reg.counts.pages}`);
   if (reg.counts.pages !== reg.counts.entries + reg.counts.aliases) errors.push('pages != entries + aliases');
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   for (const p of reg.pages) {
     const f = path.join(DIST, 'registry', p.vendor, p.slug, 'index.html');
     if (!fs.existsSync(f)) { errors.push(`missing page for ${p.slug}`); continue; }
@@ -170,6 +170,51 @@ export function counts() {
     const m = h.match(/<p id="built" data-version="([^"]+)"/);
     if (!m) errors.push(`${rel(f)}: no built-from stamp`);
     else if (m[1] !== build.version || !/^v\d+\.\d+\.\d+$/.test(build.tag)) errors.push(`${rel(f)}: stamp ${m[1]} is not the release ${build.tag}`);
+  }
+  return errors;
+}
+
+/**
+ * MP-472: one page per shutdown date, counted again here from the file the release ships, and never a
+ * word that an id is gone. Notes are the registry's own text, so they are left out of the wording check.
+ */
+export async function shutdowns() {
+  const errors = [];
+  const { countWord, fmtDateLong } = await import('../src/lib/fmt.ts');
+  const { daysFrom, vendors } = JSON.parse(read(path.join(GEN, 'registry.json')));
+  const { models } = JSON.parse(read(path.join(GEN, 'registry-shipped.json')));
+  const want = new Map();
+  for (const m of models) if (m.retired_at && m.retired_at >= daysFrom) want.set(m.retired_at, [...(want.get(m.retired_at) ?? []), m]);
+  const dir = path.join(DIST, 'shutdowns');
+  if (!fs.existsSync(path.join(dir, 'index.html'))) return ['no /shutdowns/ page'];
+  const built = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  for (const d of built) if (!want.has(d)) errors.push(`/shutdowns/${d}/: the registry has no shutdown on that date`);
+  const index = read(path.join(dir, 'index.html'));
+  const llms = read(path.join(DIST, 'llms.txt'));
+  for (const [date, list] of want) {
+    const at = `/shutdowns/${date}/`;
+    if (!built.includes(date)) { errors.push(`${at}: no page for ${list.length} registry entries`); continue; }
+    const h = read(path.join(dir, date, 'index.html'));
+    const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
+    const h1 = text((main.match(/<h1\b[\s\S]*?<\/h1>/) || [''])[0]);
+    if (!h1.includes(`for shutdown on ${fmtDateLong(date)}.`)) errors.push(`${at}: h1 "${h1.trim()}" does not name the date`);
+    for (const v of vendors) {
+      const ids = list.filter((m) => m.provider === v.id).flatMap((m) => [m.id, ...(m.aliases ?? [])]);
+      if (ids.length && !new RegExp(`${v.name} list(s|ed) ${countWord(ids.length)}\\b`, 'i').test(h1)) errors.push(`${at}: h1 does not say ${v.name} lists ${ids.length} ids`);
+      for (const id of ids) if (!main.includes(`/registry/${v.id}/${id}/"`)) errors.push(`${at}: no link to ${id}`);
+    }
+    const rows = (main.match(/<tr data-vendor=/g) || []).length;
+    if (rows !== list.length) errors.push(`${at}: ${rows} rows, the registry has ${list.length} entries`);
+    for (const m of list) {
+      if (!main.includes(esc(m.notes))) errors.push(`${at}: no registry note for ${m.id}`);
+      if (!main.includes(`href="${esc(m.source_url)}"`) || !main.includes(`<time datetime="${m.fetched_at}">`)) errors.push(`${at}: no source or read date for ${m.id}`);
+      if (m.replacement_id && !main.includes(`>${esc(m.replacement_id)}<`)) errors.push(`${at}: no replacement for ${m.id}`);
+    }
+    const own = text(main.replace(/<blockquote\b[\s\S]*?<\/blockquote>/g, ' '));
+    const gone = own.match(/\bshuts? down\b|no longer|stops? working|will break/i);
+    if (gone) errors.push(`${at}: says "${gone[0]}"; the registry records only what a vendor listed`);
+    if (!index.includes(`${at}"`)) errors.push(`${at}: not linked from /shutdowns/`);
+    if (!llms.includes(`${at})`)) errors.push(`${at}: not in llms.txt`);
   }
   return errors;
 }
@@ -284,6 +329,20 @@ export async function unit() {
   eq(copy.modelAnswer('x', '2026-11-28', -3), 'x shut down on 28 Nov 2026.', 'S6 past');
   eq(copy.modelAnswer('x', '2027-01-14', 44), 'x shuts down on 14 Jan 2027.', 'S6 future');
   eq(copy.modelTitle('x', null), 'x retirement date: none announced | Modelpin', 'S1 title');
+
+  // MP-472: the shutdown date pages, before, on and after the day
+  const one = [{ name: 'OpenAI', ids: ['a', 'b'] }];
+  const two = [...one, { name: 'Google', ids: ['c'] }];
+  eq(copy.DAY_HEAD(one, '2027-01-14', 5), 'OpenAI lists two model ids for shutdown on 14 January 2027.', 'day head');
+  eq(copy.DAY_HEAD(one, '2027-01-14', -1), 'OpenAI listed two model ids for shutdown on 14 January 2027.', 'day head, past');
+  eq(copy.DAY_HEAD(two, '2027-01-14', 5), 'OpenAI lists two model ids and Google lists one for shutdown on 14 January 2027.', 'day head, two vendors');
+  eq(copy.DAY_WHEN(one, 2, '2027-01-12'), 'This page was built on 12 Jan 2027, 2 days before that date.', 'day when, N=2');
+  eq(copy.DAY_WHEN(one, 1, '2027-01-13'), 'This page was built on 13 Jan 2027, 1 day before that date.', 'day when, N=1');
+  eq(copy.DAY_WHEN(one, 0, '2027-01-14'), 'This page was built on 14 Jan 2027, the day itself.', 'day when, N=0');
+  eq(copy.DAY_WHEN(two, -1, '2027-01-15'), 'That day has passed. This page keeps what OpenAI and Google listed; it does not say whether an id still answers.', 'day when, past');
+  eq(copy.dayTitle(one, '2027-01-14', ['a', 'b']), 'OpenAI shutdown date 14 January 2027: a, b | Modelpin', 'day title');
+  const long = copy.dayTitle(two, '2027-09-14', ['x'.repeat(40), 'y'.repeat(41)]);
+  if (long.length > 90) errors.push(`day title: ${long.length} characters, the limit is 90`);
 
   // W-01..W-03 (security assessment 2026-12): engine text is data, never markup.
   const safe = await import('../src/lib/safe-html.ts');

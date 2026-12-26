@@ -1,0 +1,38 @@
+---
+// The shutdown dates that have a page (MP-472), soonest first; dates that have passed go below.
+import Base from '../../layouts/Base.astro';
+import ShutdownDays from '../../components/ShutdownDays.astro';
+import { C12_REST, DAYS_DESC, DAYS_HEAD, DAYS_PAST, DAYS_TITLE, L, REGISTRY_FRESH, SHELF_EMPTY } from '../../lib/copy';
+import { absolute, build, href, registry } from '../../lib/site';
+
+const ahead = registry.days.filter((d) => d.daysLeft >= 0);
+const past = registry.days.filter((d) => d.daysLeft < 0).reverse();
+const desc = ahead.length ? DAYS_DESC(ahead.length, ahead.reduce((n, d) => n + d.ids.length, 0)) : SHELF_EMPTY;
+const [oldest, newest] = registry.fetchedRange;
+const path = '/shutdowns/';
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: L.registry, item: absolute('/registry/', Astro.site) },
+    { '@type': 'ListItem', position: 2, name: L.shutdowns, item: absolute(path, Astro.site) },
+  ],
+}];
+---
+<Base title={DAYS_TITLE} description={desc} path={path} current={L.registry} jsonLd={jsonLd} ogTitle={DAYS_HEAD} ogLine={desc}>
+  <div class="wrap reg-page day">
+    <nav class="crumbs" aria-label={L.breadcrumb}>
+      <ol><li><a href={href('/registry/')}>{L.registry}</a></li><li aria-current="page">{L.shutdowns}</li></ol>
+    </nav>
+    <h1 class="h-1 two">{DAYS_HEAD} <span class="g">{C12_REST}</span></h1>
+    <p class="fresh">{desc}</p>
+    <p class="fresh">{REGISTRY_FRESH(build.version, oldest, newest)}</p>
+    {ahead.length ? <ShutdownDays days={ahead} caption={DAYS_HEAD} /> : null}
+    {past.length ? (
+      <section class="part" aria-labelledby="past">
+        <h2 id="past" class="h-3">{DAYS_PAST}</h2>
+        <ShutdownDays days={past} caption={DAYS_PAST} />
+      </section>
+    ) : null}
+  </div>
+</Base>

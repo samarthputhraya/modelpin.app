@@ -1,5 +1,11 @@
 // What the gates check, in one place. Spec section 11 (T10) and the quality bar Q1-Q21.
 
+import fs from 'node:fs';
+
+/** The shutdown date with the most ids, read from the build's data: a vendor can move a date. */
+const { days } = JSON.parse(fs.readFileSync(new URL('../src/data/generated/registry.json', import.meta.url), 'utf8'));
+const DAY = [...days].sort((a, b) => b.ids.length - a.ids.length).slice(0, 1).map((d) => `/shutdowns/${d.date}/`);
+
 /** Pages the browser gates open: probe (Q5-Q13) and Lighthouse (Q1). Site paths, no base. */
 export const SAMPLES = {
   probe: [
@@ -15,6 +21,8 @@ export const SAMPLES = {
     '/registry/openai/gpt-4o-2024-08-06/', // deprecated, dated, replacement, alias
     '/registry/google/gemini-4-hydrogen/', // active, no date, long note
     '/registry/anthropic/claude-opus-4-1-20250805/', // retired
+    '/shutdowns/',
+    ...DAY,
   ],
   lighthouse: [
     '/',
@@ -24,6 +32,7 @@ export const SAMPLES = {
     '/registry/google/gemini-4-hydrogen/',
     '/registry/openai/gpt-4o/', // an alias page
     '/docs/',
+    ...DAY,
   ],
 };
 
@@ -40,7 +49,7 @@ export const BUDGET = {
   homePage: 500 * 1024,
   fonts: 2,
   /** pages that must ship no script at all */
-  noScript: [/^\/registry\/[^/]+\/[^/]+\/$/],
+  noScript: [/^\/registry\/[^/]+\/[^/]+\/$/, /^\/shutdowns\//],
 };
 
 /**

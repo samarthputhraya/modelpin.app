@@ -4,7 +4,7 @@ import Base from '../../../layouts/Base.astro';
 import {
   CHECK_ON, C13_NO_REPLACEMENT, C13_READ, C33_SHORT, L, c13When, modelAnswer, modelTitle,
 } from '../../../lib/copy';
-import { absolute, build, byId, fmtDate, href, isSoon, modelPath, pageFor, registry } from '../../../lib/site';
+import { absolute, build, byId, dayFor, dayPath, fmtDate, href, isSoon, modelPath, pageFor, registry } from '../../../lib/site';
 import { LINKS } from '../../../lib/links';
 
 export function getStaticPaths() {
@@ -61,7 +61,9 @@ const jsonLd = [{
           <dd>
             {e.retiredAt && e.daysLeft !== null ? (
               <>
-                <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time>
+                {dayFor(e.retiredAt)
+                  ? <a href={href(dayPath(e.retiredAt))}><time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time></a>
+                  : <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time>}
                 <span class={isSoon(e.daysLeft) ? 'soon' : undefined}> · {c13When(e.daysLeft, e.retiredAt)}</span>
               </>
             ) : L.none}

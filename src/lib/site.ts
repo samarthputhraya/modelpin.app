@@ -4,8 +4,9 @@ import build from '../data/generated/build.json';
 import registry from '../data/generated/registry.json';
 import demo from '../data/generated/demo.json';
 import canary from '../data/generated/canary.json';
+import scan from '../data/generated/scan.json';
 
-export { build, registry, demo, canary };
+export { build, registry, demo, canary, scan };
 
 export type Entry = (typeof registry.entries)[number];
 export type RegistryPage = (typeof registry.pages)[number];
@@ -19,7 +20,7 @@ export const href = (path: string): string => BASE + path;
 export const absolute = (path: string, site: URL | undefined): string =>
   new URL(href(path), site ?? 'https://modelpin.app').toString();
 
-export { fmtDate, fmtStamp, countWord } from './fmt.ts';
+export { fmtDate, fmtDateLong, fmtStamp, countWord } from './fmt.ts';
 
 export const byId = new Map(registry.entries.map((e) => [e.id, e]));
 
@@ -29,6 +30,14 @@ export function pageFor(id: string): RegistryPage | undefined {
 }
 
 export const modelPath = (vendor: string, slug: string): string => `/registry/${vendor}/${slug}/`;
+
+/** One shutdown date and what the registry has for it (scripts/export.py groups them). */
+export type ShutdownDay = (typeof registry.days)[number];
+
+export const dayPath = (date: string): string => `/shutdowns/${date}/`;
+
+/** The page of a shutdown date, if that date has one (dates before the first such page do not). */
+export const dayFor = (date: string | null): ShutdownDay | undefined => registry.days.find((d) => d.date === date);
 
 /** Registry order: upcoming shutdowns soonest first, then undated, then past shutdowns newest first. */
 export function byShutdown(list: Entry[]): Entry[] {

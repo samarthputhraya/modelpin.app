@@ -1,0 +1,103 @@
+---
+// One page per shutdown date the registry carries (MP-472), so that a search for the day finds what
+// is listed for it, the replacements named and how to check an app. The dates come from the release
+// (scripts/export.py, shutdown_days); the page stays after its day and stays true.
+import Base from '../../layouts/Base.astro';
+import RegistryTable from '../../components/RegistryTable.astro';
+import {
+  C33_SHORT, DAY_CHECK, DAY_CHECK_LIMIT, DAY_CHECK_WHAT, DAY_CLI, DAY_FRESH, DAY_GOOGLE, DAY_HEAD, DAY_HELD, DAY_IDS,
+  DAY_LISTED, DAY_NOTES, DAY_NOTES_WHAT, DAY_PLATFORMS, DAY_REPLACEMENT, DAY_REPORTS, DAY_WHEN, L, dayTitle,
+} from '../../lib/copy';
+import { absolute, build, byId, byShutdown, dayPath, demo, fmtDateLong, href, modelPath, registry, scan } from '../../lib/site';
+import { LINKS } from '../../lib/links';
+import { docs, resolveLink, slug } from '../../lib/markdown';
+
+export function getStaticPaths() {
+  return registry.days.map((d) => ({ params: { date: d.date }, props: { day: d } }));
+}
+const { day } = Astro.props;
+const long = fmtDateLong(day.date);
+const path = dayPath(day.date);
+const vendors = day.vendors.map((v) => ({ ...v, list: byShutdown(v.entries.map((id) => byId.get(id)!)) }));
+const entries = vendors.flatMap((v) => v.list);
+
+const head = DAY_HEAD(day.vendors, day.date, day.daysLeft);
+const named = [...new Set(entries.flatMap((e) => (e.replacementId ? [e.replacementId] : [])))].sort();
+const replacement = DAY_REPLACEMENT(named, entries.filter((e) => !e.replacementId).length);
+const ids = DAY_IDS(day.ids);
+const held = DAY_HELD(entries.length, day.ids.length - entries.length);
+const reads = entries.map((e) => e.fetchedAt).sort();
+const fresh = `${DAY_WHEN(day.vendors, day.daysLeft, build.buildDate)} ${DAY_FRESH(build.version, reads[0], reads[reads.length - 1])}`;
+const commands = [demo.commands[0], scan.command];
+const missed = day.ids.filter((id) => (scan.missed as string[]).includes(id));
+
+// the README section on the weekly job, once the release has it; until then the command's own row
+const weekly = docs.sections.find((s) => s.startsWith('Watch retirement dates every week'));
+const more = weekly
+  ? { label: weekly, url: resolveLink(`#${slug(weekly)}`, 'README.md', href) }
+  : { label: DAY_CLI, url: LINKS.cli.url };
+
+// HOOK for measured results: any Report the release ships that names this date, by itself. Nothing is
+// typed here; a Report joins the site through REPORTS in scripts/export.py.
+const reports = docs.reports.filter((r) => [day.date, long].some((d) => r.title.includes(d) || r.md.includes(d)));
+
+const crumbs = [
+  { name: L.registry, path: '/registry/' },
+  { name: L.shutdowns, path: '/shutdowns/' },
+  { name: long, path },
+];
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: absolute(c.path, Astro.site) })),
+}];
+---
+<Base title={dayTitle(day.vendors, day.date, day.ids)} description={`${head} ${replacement} ${ids}`} path={path} current={L.registry}
+  jsonLd={jsonLd} ogTitle={head} ogLine={ids}>
+  <article class="wrap reg-page day">
+    <nav class="crumbs" aria-label={L.breadcrumb}>
+      <ol>
+        <li><a href={href('/registry/')}>{L.registry}</a></li>
+        <li><a href={href('/shutdowns/')}>{L.shutdowns}</a></li>
+        <li aria-current="page">{long}</li>
+      </ol>
+    </nav>
+    <h1 class="h-1 two">{head} <span class="g">{replacement}</span></h1>
+    <p class="fresh">{ids} {held}</p>
+    <p class="fresh">{fresh}</p>
+
+    {vendors.map((v) => (
+      <section class="part" aria-labelledby={v.id}>
+        <h2 id={v.id} class="h-3">{DAY_LISTED(v.name, day.daysLeft)}</h2>
+        <RegistryTable entries={v.list} showVendor={false} oneDate caption={DAY_LISTED(v.name, day.daysLeft)} />
+        <p class="under">{v.id === 'google' ? DAY_GOOGLE : DAY_PLATFORMS} {C33_SHORT}</p>
+      </section>
+    ))}
+
+    <section class="card-w check part" aria-labelledby="check">
+      <h2 id="check">{DAY_CHECK}</h2>
+      <pre class="cmd">{commands.map((c) =><span class="ln"><span class="p" aria-hidden="true">$ </span>{c}</span>)}</pre>
+      <p>{DAY_CHECK_WHAT}</p>
+      <p>{DAY_CHECK_LIMIT(missed)}</p>
+      <p><a href={more.url} rel="noopener">{more.label}</a></p>
+    </section>
+
+    {reports.length ? (
+      <section class="sources" aria-labelledby="reports">
+        <h2 id="reports" class="h-3">{DAY_REPORTS}</h2>
+        <ul>{reports.map((r) => <li><a href={href(r.path)}>{r.title}</a></li>)}</ul>
+      </section>
+    ) : null}
+
+    <section class="part" aria-labelledby="notes">
+      <h2 id="notes" class="h-3">{DAY_NOTES}</h2>
+      <p class="under">{DAY_NOTES_WHAT}</p>
+      {entries.map((e) => (
+        <div class="card-w note">
+          <h3><a class="mono" href={href(modelPath(e.vendor, e.id))}>{e.id}</a></h3>
+          <blockquote cite={e.sourceUrl}><p>{e.notes}</p></blockquote>
+        </div>
+      ))}
+    </section>
+  </article>
+</Base>

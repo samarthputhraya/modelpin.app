@@ -3,7 +3,7 @@
 // typed numbers: the gates/digits check fails the build on a digit in an .astro template, and the
 // values that fill these lines come from the engine's release data. Changing a line here needs the
 // owner's approval and a claims review.
-import { fmtDate } from './fmt.ts';
+import { countWord, fmtDate, fmtDateLong } from './fmt.ts';
 
 export const BRAND = 'Modelpin';
 
@@ -195,6 +195,66 @@ export const modelTitle = (id: string, retiredAt: string | null) =>
 export const vendorTitle = (vendor: string) => `${vendor} model retirement dates | Modelpin`;
 export const CHECK_ON = (id: string) => `Check your app on ${id}`;
 
+// ---- Shutdown dates, one page per date (MP-472). NEW lines: the owner approves them before the
+// deploy. A page keeps its address after its day, so each line says what a vendor listed, never that
+// an id is gone, and never how a replacement behaves. ----
+const TITLE_MAX = 90; // the long-title limit of the html-validate gate
+const word = (n: number) => countWord(n).toLowerCase();
+const and = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+const count = (n: number, one: string, many = `${one}s`) => `${word(n)} ${n === 1 ? one : many}`;
+
+/** "OpenAI lists nine model ids for shutdown on 14 January 2027." ("listed" once the day has passed) */
+export const DAY_HEAD = (vendors: { name: string; ids: string[] }[], iso: string, days: number) => {
+  const verb = days < 0 ? 'listed' : 'lists';
+  const parts = vendors.map((v, i) => `${v.name} ${verb} ${i ? word(v.ids.length) : count(v.ids.length, 'model id')}`);
+  return `${and(parts)} for shutdown on ${fmtDateLong(iso)}.`;
+};
+/** The day, the vendor and as many of the ids (short names first, three at most) as a title holds. */
+export const dayTitle = (vendors: { name: string }[], iso: string, ids: string[]): string => {
+  const lead = `${and(vendors.map((v) => v.name))} shutdown date ${fmtDateLong(iso)}`;
+  const titles = [3, 2, 1].filter((n) => n <= ids.length).map((n) => {
+    const more = ids.length - n;
+    return `${lead}: ${ids.slice(0, n).join(', ')}${more ? ` and ${more} more` : ''} | Modelpin`;
+  });
+  return titles.find((t) => t.length <= TITLE_MAX) ?? `${lead} | Modelpin`;
+};
+export const DAY_REPLACEMENT = (named: string[], missing: number) => {
+  if (!named.length) return 'The registry carries no replacement.';
+  if (missing || named.length > 2) return 'Replacements are in the table.';
+  return `Replacement${named.length > 1 ? 's' : ''} named: ${and(named)}.`;
+};
+export const DAY_IDS = (ids: string[]) => `The id${ids.length > 1 ? 's' : ''}: ${ids.join(', ')}.`;
+export const DAY_HELD = (entries: number, aliases: number) =>
+  aliases ? `The registry holds them as ${count(entries, 'entry', 'entries')} and ${count(aliases, 'alias', 'aliases')}.` : '';
+/** How far off the day is, counted from the build and saying so, so a page read later is still right. */
+export const DAY_WHEN = (vendors: { name: string }[], days: number, built: string) => {
+  if (days < 0) return `That day has passed. This page keeps what ${and(vendors.map((v) => v.name))} listed; it does not say whether an id still answers.`;
+  if (days === 0) return `This page was built on ${fmtDate(built)}, the day itself.`;
+  return `This page was built on ${fmtDate(built)}, ${days} day${days > 1 ? 's' : ''} before that date.`;
+};
+export const DAY_FRESH = (version: string, oldest: string, newest: string) =>
+  `From modelpin ${version}, entries read ${oldest === newest ? '' : `${fmtDate(oldest)} to `}${fmtDate(newest)}. Modelpin does not poll vendors.`;
+export const DAY_LISTED = (vendor: string, days: number) => `What ${vendor} ${days < 0 ? 'listed' : 'lists'}`;
+export const DAY_NO_REPLACEMENT = 'None in the registry; see the note';
+export const DAY_PLATFORMS = 'Azure OpenAI, Amazon Bedrock and sometimes Vertex AI set their own dates.'; // the C33 sentence
+export const DAY_GOOGLE =
+  'Google gives dates for the Gemini API and for Vertex AI, and they can differ: one can give a date where the other gives none. The registry carries one date for each id; the note below says which page it came from.';
+export const DAY_CHECK = 'Check your own app';
+export const DAY_CHECK_WHAT =
+  "Run both in your app's folder. The second reads the model ids in your source, and in modelpin.yaml if you have one, and names each one the registry lists as retiring, with its shutdown date and the replacement, where the registry has them. It needs no API key and calls no model.";
+export const DAY_CHECK_LIMIT = (missed: string[]) =>
+  `The scan does not find every id: ${missed.length ? `it does not recognise ${and(missed)} in source, and it does not open .env files` : 'it does not open .env files, for example'}. List an id it misses under models: in modelpin.yaml, and the same command checks it.`;
+export const DAY_CLI = 'modelpin watch in the CLI reference';
+export const DAY_NOTES = 'Registry notes';
+export const DAY_NOTES_WHAT =
+  'Each note is printed as the release has it. Where a vendor names more than one replacement, the table has one of them and the note has the rest.';
+export const DAY_REPORTS = 'Reports that name this date';
+export const DAYS_HEAD = 'Model shutdown dates.';
+export const DAYS_TITLE = 'Model shutdown dates by day: OpenAI, Anthropic and Google | Modelpin';
+export const DAYS_DESC = (days: number, ids: number) =>
+  `${countWord(days)} shutdown date${days === 1 ? '' : 's'} still to come, with the ${ids} OpenAI, Anthropic and Google model ids listed for ${days === 1 ? 'it' : 'them'}. Each date has its own page, with what the vendor lists and how to check your own app.`;
+export const DAYS_PAST = 'Dates that have passed';
+
 // ---- Slice 6 pages. NEW lines (not in the reviewed copy file) are marked NEW: the owner approves
 // them on the preview before launch; the canary text is the published canary page's, verbatim. ----
 export const T = {
@@ -305,6 +365,9 @@ export const L = {
   colModel: 'Model id',
   colLeft: 'Countdown',
   colRead: 'Read from',
+  colIds: 'Model ids',
+  shutdowns: 'Shutdown dates',
+  byDay: 'Shutdown dates, day by day',
   feed: 'Atom feed of shutdown dates',
   json: 'The registry as JSON',
   reportsFeed: 'Atom feed of Reports',

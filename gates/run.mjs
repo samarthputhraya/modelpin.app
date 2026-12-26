@@ -43,6 +43,7 @@ await gate('inline', S.inline);
 await gate('engine-text', S.engineText);
 await gate('links', S.links);
 await gate('counts', S.counts);
+await gate('shutdowns', S.shutdowns);
 await gate('weight', S.weight);
 await gate('home', S.home);
 await gate('pages', S.pages);

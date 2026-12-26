@@ -86,6 +86,46 @@ def write(name: str, data: object) -> None:
     )
 
 
+#: Shutdown dates from this day on get a page, /shutdowns/<date>/ (MP-472). It is the day those pages
+#: were written, so they cover the dates that were still ahead then, and a page keeps its address
+#: after its day has passed.
+SHUTDOWN_PAGES_FROM = "2026-12-26"
+
+
+def shutdown_days(entries: list[dict]) -> list[dict]:
+    """The registry by shutdown date, soonest first, then by vendor: what each date's page shows."""
+
+    def names(listed: list[dict]) -> list[str]:
+        # ids and aliases, the short everyday names (gpt-4o) before the dated ones
+        found = [n for e in listed for n in (e["id"], *e["aliases"])]
+        return sorted(found, key=lambda n: (len(n), n))
+
+    days = []
+    for date in sorted({e["retiredAt"] for e in entries if e["retiredAt"]}):
+        if date < SHUTDOWN_PAGES_FROM:
+            continue
+        listed = [e for e in entries if e["retiredAt"] == date]
+        by_vendor = [(v, [e for e in listed if e["vendor"] == v]) for v in VENDORS]
+        days.append(
+            {
+                "date": date,
+                "daysLeft": listed[0]["daysLeft"],
+                "ids": names(listed),
+                "vendors": [
+                    {
+                        "id": v,
+                        "name": VENDORS[v],
+                        "entries": [e["id"] for e in mine],
+                        "ids": names(mine),
+                    }
+                    for v, mine in by_vendor
+                    if mine
+                ],
+            }
+        )
+    return days
+
+
 def registry(raw: str, today: dt.date) -> dict:
     doc = json.loads(raw)
     models = doc["models"]
@@ -100,11 +140,19 @@ def registry(raw: str, today: dt.date) -> dict:
                 sys.exit(f"{m['id']} has no {field}; every page must show it")
         # Registry text is data (security assessment 2026-12, W-03): an id becomes a URL path and
         # JSON-LD, and a source becomes a link, so both are held to a strict shape here.
-        for name in [m["id"], *(m.get("aliases") or []), m.get("replacement_id") or "x"]:
+        for name in [
+            m["id"],
+            *(m.get("aliases") or []),
+            m.get("replacement_id") or "x",
+        ]:
             if not ID_SHAPE.fullmatch(name):
-                sys.exit(f"model id or alias {name!r} has characters a page path cannot hold")
+                sys.exit(
+                    f"model id or alias {name!r} has characters a page path cannot hold"
+                )
         if urlparse(m["source_url"]).scheme not in ("https", "http"):
-            sys.exit(f"{m['id']} source_url is not an http(s) URL; it would become a live link")
+            sys.exit(
+                f"{m['id']} source_url is not an http(s) URL; it would become a live link"
+            )
         retired = m.get("retired_at")
         days = (dt.date.fromisoformat(retired) - today).days if retired else None
         e = {
@@ -139,6 +187,8 @@ def registry(raw: str, today: dt.date) -> dict:
         "schema": doc.get("schema"),
         "entries": entries,
         "pages": pages,
+        "days": shutdown_days(entries),
+        "daysFrom": SHUTDOWN_PAGES_FROM,
         "counts": {
             "entries": len(entries),
             "aliases": sum(len(e["aliases"]) for e in entries),

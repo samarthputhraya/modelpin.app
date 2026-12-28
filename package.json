@@ -16,13 +16,13 @@
     "serve": "node scripts/serve.mjs"
   },
   "dependencies": {
-    "astro": "7.4.13",
-    "marked": "18.4.0",
-    "three": "0.187.0"
+    "astro": "7.5.2",
+    "marked": "18.4.2",
+    "three": "0.188.0"
   },
   "devDependencies": {
-    "html-validate": "11.24.0",
-    "lighthouse": "13.6.0"
+    "html-validate": "11.30.0",
+    "lighthouse": "13.9.1"
   },
   "overrides": {
     "css-what": "8.1.0"

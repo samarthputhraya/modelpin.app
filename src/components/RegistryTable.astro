@@ -2,7 +2,8 @@
 // The registry table (spec 6): id pinned first, then vendor, status, date, countdown, replacement,
 // source. Complete without JavaScript; on phones each row becomes a card with the id first.
 // `oneDate` is for a shutdown date's own page: every row has that date, so the date and countdown
-// columns go, and each alias links to its page.
+// columns go, and each alias links to its page. The status goes too: an id the vendor still calls
+// active would read "active" beside its shutdown date, and after it.
 import { C13_NO_REPLACEMENT, DAY_NO_REPLACEMENT, L, c13When } from '../lib/copy';
 import { byShutdown, fmtDate, href, isSoon, modelPath, pageFor, type Entry } from '../lib/site';
 interface Props { entries: Entry[]; showVendor?: boolean; oneDate?: boolean; caption: string }
@@ -16,7 +17,7 @@ const rows = byShutdown(entries);
       <tr>
         <th scope="col">{L.colModel}</th>
         {showVendor && <th scope="col">{L.vendor}</th>}
-        <th scope="col">{L.status}</th>
+        {!oneDate && <th scope="col">{L.status}</th>}
         {!oneDate && <th scope="col">{L.shutdown}</th>}
         {!oneDate && <th scope="col">{L.colLeft}</th>}
         <th scope="col">{L.replacement}</th>
@@ -37,7 +38,7 @@ const rows = byShutdown(entries);
               ) : null}
             </th>
             {showVendor && <td data-label={L.vendor}>{e.vendorName}</td>}
-            <td data-label={L.status}>{e.status}</td>
+            {!oneDate && <td data-label={L.status}>{e.status}</td>}
             {!oneDate && <td data-label={L.shutdown}>{e.retiredAt ? <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time> : L.none}</td>}
             {!oneDate && (
               <td data-label={L.colLeft} class={isSoon(e.daysLeft) ? 'soon' : undefined}>

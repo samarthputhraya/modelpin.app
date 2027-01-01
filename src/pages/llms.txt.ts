@@ -25,7 +25,7 @@ export function GET({ site }: APIContext) {
     '',
     `## ${L.shutdowns}`,
     `- [${L.byDay}](${a('/shutdowns/')})`,
-    ...registry.days.map((d) => `- [${fmtDateLong(d.date)}](${a(dayPath(d.date))}): ${DAY_HEAD(d.vendors, d.date, d.daysLeft)} ${d.ids.join(', ')}`),
+    ...registry.days.map((d) => `- [${fmtDateLong(d.date)}](${a(dayPath(d.date))}): ${DAY_HEAD(d.vendors, d.date)} ${d.ids.join(', ')}`),
     '',
     '## Data',
     `- [Model retirement registry, JSON](${a('/registry.json')}): ${REGISTRY_DESC(registry.counts.entries)}`,

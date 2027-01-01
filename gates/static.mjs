@@ -197,12 +197,22 @@ export async function shutdowns() {
     const h = read(path.join(dir, date, 'index.html'));
     const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
     const h1 = text((main.match(/<h1\b[\s\S]*?<\/h1>/) || [''])[0]);
-    if (!h1.includes(`for shutdown on ${fmtDateLong(date)}.`)) errors.push(`${at}: h1 "${h1.trim()}" does not name the date`);
-    for (const v of vendors) {
-      const ids = list.filter((m) => m.provider === v.id).flatMap((m) => [m.id, ...(m.aliases ?? [])]);
-      if (ids.length && !new RegExp(`${v.name} list(s|ed) ${countWord(ids.length)}\\b`, 'i').test(h1)) errors.push(`${at}: h1 does not say ${v.name} lists ${ids.length} ids`);
-      for (const id of ids) if (!main.includes(`/registry/${v.id}/${id}/"`)) errors.push(`${at}: no link to ${id}`);
+    if (!h1.includes(fmtDateLong(date))) errors.push(`${at}: h1 "${h1.trim()}" does not name the date`);
+    // who set the date: a Google date belongs to the page it was read from, Vertex AI's or the Gemini API's
+    const setBy = new Map();
+    for (const m of list) {
+      const name = m.provider !== 'google' ? vendors.find((v) => v.id === m.provider).name
+        : m.source_url.startsWith('https://ai.google.dev/') ? 'Gemini API' : 'Vertex AI';
+      const ids = [m.id, ...(m.aliases ?? [])];
+      setBy.set(name, [...(setBy.get(name) ?? []), ...ids]);
+      for (const id of ids) if (!main.includes(`/registry/${m.provider}/${id}/"`)) errors.push(`${at}: no link to ${id}`);
     }
+    for (const [name, ids] of setBy) {
+      const held = `${countWord(ids.length).toLowerCase()} ${name} model id${ids.length > 1 ? 's' : ''}`;
+      if (!h1.includes(held)) errors.push(`${at}: h1 does not say "${held}"`);
+    }
+    if (setBy.has('Gemini API') !== h1.includes('earliest shutdown date')) errors.push(`${at}: only a Gemini API date is an earliest date`);
+    if (/<td[^>]*>(active|deprecated|retired)<\/td>/.test(main)) errors.push(`${at}: shows a status beside a shutdown date`);
     const rows = (main.match(/<tr data-vendor=/g) || []).length;
     if (rows !== list.length) errors.push(`${at}: ${rows} rows, the registry has ${list.length} entries`);
     for (const m of list) {
@@ -331,16 +341,19 @@ export async function unit() {
   eq(copy.modelTitle('x', null), 'x retirement date: none announced | Modelpin', 'S1 title');
 
   // MP-472: the shutdown date pages, before, on and after the day
-  const one = [{ name: 'OpenAI', ids: ['a', 'b'] }];
-  const two = [...one, { name: 'Google', ids: ['c'] }];
-  eq(copy.DAY_HEAD(one, '2027-01-14', 5), 'OpenAI lists two model ids for shutdown on 14 January 2027.', 'day head');
-  eq(copy.DAY_HEAD(one, '2027-01-14', -1), 'OpenAI listed two model ids for shutdown on 14 January 2027.', 'day head, past');
-  eq(copy.DAY_HEAD(two, '2027-01-14', 5), 'OpenAI lists two model ids and Google lists one for shutdown on 14 January 2027.', 'day head, two vendors');
-  eq(copy.DAY_WHEN(one, 2, '2027-01-12'), 'This page was built on 12 Jan 2027, 2 days before that date.', 'day when, N=2');
-  eq(copy.DAY_WHEN(one, 1, '2027-01-13'), 'This page was built on 13 Jan 2027, 1 day before that date.', 'day when, N=1');
-  eq(copy.DAY_WHEN(one, 0, '2027-01-14'), 'This page was built on 14 Jan 2027, the day itself.', 'day when, N=0');
-  eq(copy.DAY_WHEN(two, -1, '2027-01-15'), 'That day has passed. This page keeps what OpenAI and Google listed; it does not say whether an id still answers.', 'day when, past');
+  const one = [{ name: 'OpenAI', ids: ['a', 'b'], earliest: false }];
+  const two = [...one, { name: 'Vertex AI', ids: ['c'], earliest: false }];
+  const api = [{ name: 'Gemini API', ids: ['d'], earliest: true }];
+  eq(copy.DAY_HEAD(one, '2027-01-14'), 'The Modelpin registry has two OpenAI model ids listed for shutdown on 14 January 2027.', 'day head');
+  eq(copy.DAY_HEAD(two, '2027-01-14'), 'The Modelpin registry has two OpenAI model ids and one Vertex AI model id listed for shutdown on 14 January 2027.', 'day head, two vendors');
+  eq(copy.DAY_HEAD(api, '2027-05-07'), 'The Modelpin registry has one Gemini API model id with 7 May 2027 as its earliest shutdown date.', 'day head, earliest date');
+  eq(copy.DAY_HEAD([...one, ...api], '2027-05-07'), 'The Modelpin registry has two OpenAI model ids listed for shutdown on 7 May 2027 and one Gemini API model id with that day as its earliest shutdown date.', 'day head, both kinds');
+  eq(copy.DAY_WHEN(2, '2027-01-12'), 'This page was built on 12 Jan 2027, 2 days before that date.', 'day when, N=2');
+  eq(copy.DAY_WHEN(1, '2027-01-13'), 'This page was built on 13 Jan 2027, 1 day before that date.', 'day when, N=1');
+  eq(copy.DAY_WHEN(0, '2027-01-14'), 'This page was built on 14 Jan 2027, the day itself.', 'day when, N=0');
+  eq(copy.DAY_WHEN(-1, '2027-01-15'), "That day has passed. This is the registry's record of it; it does not say whether an id still answers.", 'day when, past');
   eq(copy.dayTitle(one, '2027-01-14', ['a', 'b']), 'OpenAI shutdown date 14 January 2027: a, b | Modelpin', 'day title');
+  eq(copy.dayTitle(api, '2027-05-07', ['d']), 'Gemini API earliest shutdown date 7 May 2027: d | Modelpin', 'day title, earliest date');
   const long = copy.dayTitle(two, '2027-09-14', ['x'.repeat(40), 'y'.repeat(41)]);
   if (long.length > 90) errors.push(`day title: ${long.length} characters, the limit is 90`);
 

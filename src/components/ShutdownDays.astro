@@ -20,7 +20,7 @@ const { days, caption } = Astro.props;
       {days.map((d) => (
         <tr>
           <th scope="row"><a class="id" href={href(dayPath(d.date))}><time datetime={d.date}>{fmtDateLong(d.date)}</time></a></th>
-          <td data-label={L.vendor}>{d.vendors.map((v) => v.name).join(', ')}</td>
+          <td data-label={L.vendor}>{d.vendors.map((v) => (v.earliest ? `${v.name} (${L.earliest})` : v.name)).join(', ')}</td>
           <td data-label={L.colIds}><span class="mono">{d.ids.join(', ')}</span></td>
         </tr>
       ))}

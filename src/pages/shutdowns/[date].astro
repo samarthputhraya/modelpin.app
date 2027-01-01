@@ -1,7 +1,8 @@
 ---
 // One page per shutdown date the registry carries (MP-472), so that a search for the day finds what
 // is listed for it, the replacements named and how to check an app. The dates come from the release
-// (scripts/export.py, shutdown_days); the page stays after its day and stays true.
+// (scripts/export.py, shutdown_days); the page stays true after its day, for as long as the registry
+// carries the date.
 import Base from '../../layouts/Base.astro';
 import RegistryTable from '../../components/RegistryTable.astro';
 import {
@@ -21,13 +22,13 @@ const path = dayPath(day.date);
 const vendors = day.vendors.map((v) => ({ ...v, list: byShutdown(v.entries.map((id) => byId.get(id)!)) }));
 const entries = vendors.flatMap((v) => v.list);
 
-const head = DAY_HEAD(day.vendors, day.date, day.daysLeft);
+const head = DAY_HEAD(day.vendors, day.date);
 const named = [...new Set(entries.flatMap((e) => (e.replacementId ? [e.replacementId] : [])))].sort();
 const replacement = DAY_REPLACEMENT(named, entries.filter((e) => !e.replacementId).length);
 const ids = DAY_IDS(day.ids);
 const held = DAY_HELD(entries.length, day.ids.length - entries.length);
 const reads = entries.map((e) => e.fetchedAt).sort();
-const fresh = `${DAY_WHEN(day.vendors, day.daysLeft, build.buildDate)} ${DAY_FRESH(build.version, reads[0], reads[reads.length - 1])}`;
+const fresh = `${DAY_WHEN(day.daysLeft, build.buildDate)} ${DAY_FRESH(build.version, reads[0], reads[reads.length - 1])}`;
 const commands = [demo.commands[0], scan.command];
 const missed = day.ids.filter((id) => (scan.missed as string[]).includes(id));
 
@@ -68,9 +69,9 @@ const jsonLd = [{
 
     {vendors.map((v) => (
       <section class="part" aria-labelledby={v.id}>
-        <h2 id={v.id} class="h-3">{DAY_LISTED(v.name, day.daysLeft)}</h2>
-        <RegistryTable entries={v.list} showVendor={false} oneDate caption={DAY_LISTED(v.name, day.daysLeft)} />
-        <p class="under">{v.id === 'google' ? DAY_GOOGLE : DAY_PLATFORMS} {C33_SHORT}</p>
+        <h2 id={v.id} class="h-3">{DAY_LISTED(v.name)}</h2>
+        <RegistryTable entries={v.list} showVendor={false} oneDate caption={DAY_LISTED(v.name)} />
+        <p class="under">{v.vendor === 'google' ? DAY_GOOGLE : DAY_PLATFORMS} {C33_SHORT}</p>
       </section>
     ))}
 

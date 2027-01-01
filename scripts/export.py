@@ -87,13 +87,32 @@ def write(name: str, data: object) -> None:
 
 
 #: Shutdown dates from this day on get a page, /shutdowns/<date>/ (MP-472). It is the day those pages
-#: were written, so they cover the dates that were still ahead then, and a page keeps its address
-#: after its day has passed.
+#: were written, so they cover the dates that were still ahead then. A page stays after its day for as
+#: long as the registry carries that date; if a release drops or moves it, the address goes too.
 SHUTDOWN_PAGES_FROM = "2026-12-26"
+
+#: Google sets dates for two services on two pages, and they differ, so a date page names the service
+#: whose page the date was read from: (group id, name, whether its dates are only the earliest). The
+#: Gemini API page calls its own "the earliest possible dates on which a model might be retired".
+GOOGLE_PAGES = {
+    "docs.cloud.google.com": ("vertex", "Vertex AI", False),
+    "ai.google.dev": ("gemini-api", "Gemini API", True),
+}
+
+
+def listed_on(entry: dict) -> tuple[str, str, bool]:
+    """Who set an entry's shutdown date, as (group id, name, earliest only)."""
+    if entry["vendor"] != "google":
+        return entry["vendor"], VENDORS[entry["vendor"]], False
+    if entry["sourceHost"] not in GOOGLE_PAGES:
+        sys.exit(
+            f"{entry['id']}: {entry['sourceHost']} is not a Google page with a name here"
+        )
+    return GOOGLE_PAGES[entry["sourceHost"]]
 
 
 def shutdown_days(entries: list[dict]) -> list[dict]:
-    """The registry by shutdown date, soonest first, then by vendor: what each date's page shows."""
+    """The registry by shutdown date, soonest first, then by who set it: what each date's page shows."""
 
     def names(listed: list[dict]) -> list[str]:
         # ids and aliases, the short everyday names (gpt-4o) before the dated ones
@@ -105,7 +124,9 @@ def shutdown_days(entries: list[dict]) -> list[dict]:
         if date < SHUTDOWN_PAGES_FROM:
             continue
         listed = [e for e in entries if e["retiredAt"] == date]
-        by_vendor = [(v, [e for e in listed if e["vendor"] == v]) for v in VENDORS]
+        groups: dict[tuple[str, str, bool], list[dict]] = {}
+        for e in sorted(listed, key=lambda e: list(VENDORS).index(e["vendor"])):
+            groups.setdefault(listed_on(e), []).append(e)
         days.append(
             {
                 "date": date,
@@ -113,13 +134,14 @@ def shutdown_days(entries: list[dict]) -> list[dict]:
                 "ids": names(listed),
                 "vendors": [
                     {
-                        "id": v,
-                        "name": VENDORS[v],
+                        "id": group,
+                        "vendor": mine[0]["vendor"],
+                        "name": name,
+                        "earliest": earliest,
                         "entries": [e["id"] for e in mine],
                         "ids": names(mine),
                     }
-                    for v, mine in by_vendor
-                    if mine
+                    for (group, name, earliest), mine in groups.items()
                 ],
             }
         )

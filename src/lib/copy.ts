@@ -238,15 +238,16 @@ export const dayTitle = (groups: DayGroup[], iso: string, ids: string[]): string
 };
 export const DAY_REPLACEMENT = (named: string[], missing: number) => {
   if (!named.length) return 'No replacement in the registry; see the note.';
-  if (missing || named.length > 2) return 'Replacements are in the table.';
-  return `Replacement${named.length > 1 ? 's' : ''} in the registry: ${and(named)}.`;
+  // two or more beside a list of ids would read as pairs, in an order that is not the registry's
+  if (missing || named.length > 1) return 'Replacements are in the table.';
+  return `Replacement in the registry: ${named[0]}.`;
 };
 export const DAY_IDS = (ids: string[]) => `The id${ids.length > 1 ? 's' : ''}: ${ids.join(', ')}.`;
 export const DAY_HELD = (entries: number, aliases: number) =>
   aliases ? `The registry holds them as ${count(entries, 'entry', 'entries')} and ${count(aliases, 'alias', 'aliases')}.` : '';
 /** How far off the day is, counted from the build and saying so, so a page read later is still right. */
 export const DAY_WHEN = (days: number, built: string) => {
-  if (days < 0) return "That day has passed. This is the registry's record of it; it does not say whether an id still answers.";
+  if (days < 0) return "That day has passed. The date alone does not show whether an id still answers; the registry note has what the vendor's page said when it was read.";
   if (days === 0) return `This page was built on ${fmtDate(built)}, the day itself.`;
   return `This page was built on ${fmtDate(built)}, ${days} day${days > 1 ? 's' : ''} before that date.`;
 };
@@ -256,22 +257,22 @@ export const DAY_LISTED = (name: string) => `${name} ids in the registry`;
 export const DAY_NO_REPLACEMENT = 'None in the registry; see the note';
 export const DAY_PLATFORMS = 'Azure OpenAI, Amazon Bedrock and sometimes Vertex AI set their own dates.'; // the C33 sentence
 export const DAY_GOOGLE =
-  'The Gemini API and Vertex AI set dates separately: an id listed on one can stay available, or be re-routed to another model, on the other. The date is from the page under Read from; the replacement can come from the other page, as the note says.';
+  'The Gemini API and Vertex AI set dates separately: an id listed on one can stay available, or be re-routed to another model, on the other. The date is from the page under Read from. Where the replacement comes from the other page, the note says so.';
 export const DAY_CHECK = 'Check your own app';
 export const DAY_CHECK_WHAT =
   "Run both in your app's folder. The second reads the model ids in your source, and in modelpin.yaml if you have one. For each id the registry knows, it shows any shutdown date and replacement; any other id is shown as unknown, never as clear. It needs no API key and calls no model.";
 export const DAY_CHECK_LIMIT = (missed: string[]) =>
-  `The scan does not find every id: ${missed.length ? `it does not recognise ${and(missed)} in source, and it does not open .env files` : 'it does not open .env files, for example'}. If it finds no id, it stops with "no models declared". Cloud and router spellings, such as openai/gpt-4o, come back unknown. List the vendor's own id under models: in modelpin.yaml, and the same command checks it.`;
+  `The scan does not find every id: ${missed.length ? `it does not recognise ${and(missed)} in source, and it does not open .env or .env.local` : 'it does not open .env or .env.local, for example'}. If it finds no id, it stops with "no models declared". Cloud and router spellings vary: openai/gpt-4o comes back unknown, while azure/gpt-4o is read as gpt-4o and shown with OpenAI's date. List the vendor's own id under models: in modelpin.yaml, and the same command checks it.`;
 export const DAY_CLI = 'modelpin watch in the CLI reference';
 export const DAY_NOTES = 'Registry notes';
 export const DAY_NOTES_WHAT =
   'Each note is printed as the release has it. Where a vendor names more than one replacement, the table has one of them and the note has the rest.';
 export const DAY_REPORTS = 'Reports that name this date';
 export const DAYS_HEAD = 'Model shutdown dates.';
-export const DAYS_REST = "Dates from the vendors' own pages; each date's page gives the day it was read.";
+export const DAYS_REST = "Dates the vendors publish; each date's page gives the source and the day it was read.";
 export const DAYS_TITLE = (names: string[]) => `Model shutdown dates by day${names.length ? `: ${and(names)}` : ''} | Modelpin`;
 export const DAYS_DESC = (days: number, ids: number, names: string[], built: string) =>
-  `As of ${fmtDate(built)}: ${count(days, 'shutdown date')} still to come in the registry, with ${count(ids, 'model id')} from ${and(names)}. Each date has its own page, with its source and how to check your own app.`;
+  `As of ${fmtDate(built)}: ${count(days, 'shutdown date')} in the registry ${days === 1 ? 'has' : 'have'} not passed, with ${count(ids, 'model id')} from ${and(names)}. Each date has its own page, with its source and how to check your own app.`;
 export const DAYS_PAST = 'Dates that have passed';
 
 // ---- Slice 6 pages. NEW lines (not in the reviewed copy file) are marked NEW: the owner approves

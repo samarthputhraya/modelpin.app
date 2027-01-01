@@ -351,7 +351,10 @@ export async function unit() {
   eq(copy.DAY_WHEN(2, '2027-01-12'), 'This page was built on 12 Jan 2027, 2 days before that date.', 'day when, N=2');
   eq(copy.DAY_WHEN(1, '2027-01-13'), 'This page was built on 13 Jan 2027, 1 day before that date.', 'day when, N=1');
   eq(copy.DAY_WHEN(0, '2027-01-14'), 'This page was built on 14 Jan 2027, the day itself.', 'day when, N=0');
-  eq(copy.DAY_WHEN(-1, '2027-01-15'), "That day has passed. This is the registry's record of it; it does not say whether an id still answers.", 'day when, past');
+  eq(copy.DAY_WHEN(-1, '2027-01-15'), "That day has passed. The date alone does not show whether an id still answers; the registry note has what the vendor's page said when it was read.", 'day when, past');
+  eq(copy.DAY_REPLACEMENT(['r'], 0), 'Replacement in the registry: r.', 'day replacement, one');
+  eq(copy.DAY_REPLACEMENT(['r', 's'], 0), 'Replacements are in the table.', 'day replacement, two would read as pairs');
+  eq(copy.DAY_REPLACEMENT([], 1), 'No replacement in the registry; see the note.', 'day replacement, none');
   eq(copy.dayTitle(one, '2027-01-14', ['a', 'b']), 'OpenAI shutdown date 14 January 2027: a, b | Modelpin', 'day title');
   eq(copy.dayTitle(api, '2027-05-07', ['d']), 'Gemini API earliest shutdown date 7 May 2027: d | Modelpin', 'day title, earliest date');
   const long = copy.dayTitle(two, '2027-09-14', ['x'.repeat(40), 'y'.repeat(41)]);

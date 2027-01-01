@@ -86,6 +86,68 @@ def write(name: str, data: object) -> None:
     )
 
 
+#: Shutdown dates from this day on get a page, /shutdowns/<date>/ (MP-472). It is the day those pages
+#: were written, so they cover the dates that were still ahead then. A page stays after its day for as
+#: long as the registry carries that date; if a release drops or moves it, the address goes too.
+SHUTDOWN_PAGES_FROM = "2026-12-26"
+
+#: Google sets dates for two services on two pages, and they differ, so a date page names the service
+#: whose page the date was read from: (group id, name, whether its dates are only the earliest). The
+#: Gemini API page calls its own "the earliest possible dates on which a model might be retired".
+GOOGLE_PAGES = {
+    "docs.cloud.google.com": ("vertex", "Vertex AI", False),
+    "ai.google.dev": ("gemini-api", "Gemini API", True),
+}
+
+
+def listed_on(entry: dict) -> tuple[str, str, bool]:
+    """Who set an entry's shutdown date, as (group id, name, earliest only)."""
+    if entry["vendor"] != "google":
+        return entry["vendor"], VENDORS[entry["vendor"]], False
+    if entry["sourceHost"] not in GOOGLE_PAGES:
+        sys.exit(
+            f"{entry['id']}: {entry['sourceHost']} is not a Google page with a name here"
+        )
+    return GOOGLE_PAGES[entry["sourceHost"]]
+
+
+def shutdown_days(entries: list[dict]) -> list[dict]:
+    """The registry by shutdown date, soonest first, then by who set it: what each date's page shows."""
+
+    def names(listed: list[dict]) -> list[str]:
+        # ids and aliases, the short everyday names (gpt-4o) before the dated ones
+        found = [n for e in listed for n in (e["id"], *e["aliases"])]
+        return sorted(found, key=lambda n: (len(n), n))
+
+    days = []
+    for date in sorted({e["retiredAt"] for e in entries if e["retiredAt"]}):
+        if date < SHUTDOWN_PAGES_FROM:
+            continue
+        listed = [e for e in entries if e["retiredAt"] == date]
+        groups: dict[tuple[str, str, bool], list[dict]] = {}
+        for e in sorted(listed, key=lambda e: list(VENDORS).index(e["vendor"])):
+            groups.setdefault(listed_on(e), []).append(e)
+        days.append(
+            {
+                "date": date,
+                "daysLeft": listed[0]["daysLeft"],
+                "ids": names(listed),
+                "vendors": [
+                    {
+                        "id": group,
+                        "vendor": mine[0]["vendor"],
+                        "name": name,
+                        "earliest": earliest,
+                        "entries": [e["id"] for e in mine],
+                        "ids": names(mine),
+                    }
+                    for (group, name, earliest), mine in groups.items()
+                ],
+            }
+        )
+    return days
+
+
 def registry(raw: str, today: dt.date) -> dict:
     doc = json.loads(raw)
     models = doc["models"]
@@ -100,11 +162,19 @@ def registry(raw: str, today: dt.date) -> dict:
                 sys.exit(f"{m['id']} has no {field}; every page must show it")
         # Registry text is data (security assessment 2026-12, W-03): an id becomes a URL path and
         # JSON-LD, and a source becomes a link, so both are held to a strict shape here.
-        for name in [m["id"], *(m.get("aliases") or []), m.get("replacement_id") or "x"]:
+        for name in [
+            m["id"],
+            *(m.get("aliases") or []),
+            m.get("replacement_id") or "x",
+        ]:
             if not ID_SHAPE.fullmatch(name):
-                sys.exit(f"model id or alias {name!r} has characters a page path cannot hold")
+                sys.exit(
+                    f"model id or alias {name!r} has characters a page path cannot hold"
+                )
         if urlparse(m["source_url"]).scheme not in ("https", "http"):
-            sys.exit(f"{m['id']} source_url is not an http(s) URL; it would become a live link")
+            sys.exit(
+                f"{m['id']} source_url is not an http(s) URL; it would become a live link"
+            )
         retired = m.get("retired_at")
         days = (dt.date.fromisoformat(retired) - today).days if retired else None
         e = {
@@ -139,6 +209,8 @@ def registry(raw: str, today: dt.date) -> dict:
         "schema": doc.get("schema"),
         "entries": entries,
         "pages": pages,
+        "days": shutdown_days(entries),
+        "daysFrom": SHUTDOWN_PAGES_FROM,
         "counts": {
             "entries": len(entries),
             "aliases": sum(len(e["aliases"]) for e in entries),

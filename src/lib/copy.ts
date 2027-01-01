@@ -3,7 +3,7 @@
 // typed numbers: the gates/digits check fails the build on a digit in an .astro template, and the
 // values that fill these lines come from the engine's release data. Changing a line here needs the
 // owner's approval and a claims review.
-import { fmtDate } from './fmt.ts';
+import { countWord, fmtDate, fmtDateLong } from './fmt.ts';
 
 export const BRAND = 'Modelpin';
 
@@ -95,11 +95,12 @@ export const C17_COUNT = (n: number) => [
   String(n),
   'chat and text model ids with retirement dates, read from OpenAI, Anthropic and Google pages',
 ];
-export const C17_NEXT = (iso: string, id: string) => ['Next shutdown we have recorded:', `${fmtDate(iso)}, ${id}`];
+// chat and text only, as the list on the same page; since 0.5.10 the registry has earlier audio dates too
+export const C17_NEXT = (iso: string, id: string) => ['Next chat or text model shutdown in the registry:', `${fmtDate(iso)}, ${id}`];
 export const C17_ACCOUNT = ['No Modelpin account to create.', 'pip install and run.'];
 
 /** E3 announcement bar: generated, shown only in the 14 days before a date with 3+ shutdowns. */
-export const BANNER = (n: number, iso: string) => `${n} models shut down on ${fmtDate(iso)}.`;
+export const BANNER = (n: number, iso: string) => `The registry has ${n} entries with the shutdown date ${fmtDate(iso)}.`;
 export const BANNER_LINK = 'See which in the registry';
 
 // ---- Footer (C18-C20) ----
@@ -175,9 +176,9 @@ export const REGISTRY_HEAD = 'Model retirement dates.';
 export const VENDOR_HEAD = (vendor: string) => `${vendor} model retirement dates.`;
 export const REGISTRY_TITLE = 'Model retirement dates for OpenAI, Anthropic and Google | Modelpin';
 export const REGISTRY_DESC = (n: number) =>
-  `Shutdown dates for ${n} model ids from OpenAI, Anthropic and Google, each read from the vendor's own page on the day shown.`;
+  `${n} model ids from OpenAI, Anthropic and Google, with the shutdown date where one is announced, each read from the vendor's own page on the day shown.`;
 export const VENDOR_DESC = (vendor: string, n: number) =>
-  `Shutdown dates for ${n} ${vendor} model ids, each read from ${vendor}'s own page on the day shown.`;
+  `${n} ${vendor} model ids, with the shutdown date where one is announced, each read from ${vendor}'s own page on the day shown.`;
 export const VENDOR_SOURCES = 'Pages these dates were read from';
 export const FEED_TITLE = 'Modelpin: model shutdown dates';
 export const REGISTRY_FRESH = (version: string, oldest: string, newest: string) =>
@@ -194,6 +195,86 @@ export const modelTitle = (id: string, retiredAt: string | null) =>
   `${id} retirement date: ${retiredAt ? fmtDate(retiredAt) : 'none announced'} | Modelpin`;
 export const vendorTitle = (vendor: string) => `${vendor} model retirement dates | Modelpin`;
 export const CHECK_ON = (id: string) => `Check your app on ${id}`;
+
+// ---- Shutdown dates, one page per date (MP-472). NEW lines: the owner approves them before the
+// deploy. A page can be read after its day, so each line says what the registry holds, never that an id
+// is gone, never that the list is all a vendor has, and never how a replacement behaves. ----
+const TITLE_MAX = 90; // the long-title limit of the html-validate gate
+const word = (n: number) => countWord(n).toLowerCase();
+const and = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+const count = (n: number, one: string, many = `${one}s`) => `${word(n)} ${n === 1 ? one : many}`;
+
+/** A day's ids by the page their date was read from. Google calls the dates on its Gemini API page "the
+ * earliest possible dates on which a model might be retired", so those groups say "earliest". */
+type DayGroup = { name: string; ids: string[]; earliest: boolean };
+const split = (groups: DayGroup[]) => [groups.filter((g) => !g.earliest), groups.filter((g) => g.earliest)];
+
+/** "The Modelpin registry has nine OpenAI model ids listed for shutdown on 14 January 2027." */
+export const DAY_HEAD = (groups: DayGroup[], iso: string) => {
+  const day = fmtDateLong(iso);
+  const [set, earliest] = split(groups);
+  const held = (list: DayGroup[]) => and(list.map((g) => count(g.ids.length, `${g.name} model id`)));
+  const parts = [
+    ...(set.length ? [`${held(set)} listed for shutdown on ${day}`] : []),
+    ...(earliest.length
+      ? [`${held(earliest)} with ${set.length ? 'that day' : day} as ${earliest.flatMap((g) => g.ids).length > 1 ? 'their' : 'its'} earliest shutdown date`]
+      : []),
+  ];
+  return `The Modelpin registry has ${and(parts)}.`;
+};
+/** The day, who set it and as many of the ids (short names first, three at most) as a title holds. */
+export const dayTitle = (groups: DayGroup[], iso: string, ids: string[]): string => {
+  const [set, earliest] = split(groups);
+  const names = (list: DayGroup[]) => and(list.map((g) => g.name));
+  const kinds = [
+    ...(set.length ? [`${names(set)} shutdown date`] : []),
+    ...(earliest.length ? [`${names(earliest)} earliest shutdown date`] : []),
+  ];
+  const lead = `${and(kinds)} ${fmtDateLong(iso)}`;
+  const titles = [3, 2, 1].filter((n) => n <= ids.length).map((n) => {
+    const more = ids.length - n;
+    return `${lead}: ${ids.slice(0, n).join(', ')}${more ? ` and ${more} more` : ''} | Modelpin`;
+  });
+  return titles.find((t) => t.length <= TITLE_MAX) ?? `${lead} | Modelpin`;
+};
+export const DAY_REPLACEMENT = (named: string[], missing: number) => {
+  if (!named.length) return 'No replacement in the registry; see the note.';
+  // two or more beside a list of ids would read as pairs, in an order that is not the registry's
+  if (missing || named.length > 1) return 'Replacements are in the table.';
+  return `Replacement in the registry: ${named[0]}.`;
+};
+export const DAY_IDS = (ids: string[]) => `The id${ids.length > 1 ? 's' : ''}: ${ids.join(', ')}.`;
+export const DAY_HELD = (entries: number, aliases: number) =>
+  aliases ? `The registry holds them as ${count(entries, 'entry', 'entries')} and ${count(aliases, 'alias', 'aliases')}.` : '';
+/** How far off the day is, counted from the build and saying so, so a page read later is still right. */
+export const DAY_WHEN = (days: number, built: string) => {
+  if (days < 0) return "That day has passed. The date alone does not show whether an id still answers; the registry note has what the vendor's page said when it was read.";
+  if (days === 0) return `This page was built on ${fmtDate(built)}, the day itself.`;
+  return `This page was built on ${fmtDate(built)}, ${days} day${days > 1 ? 's' : ''} before that date.`;
+};
+export const DAY_FRESH = (version: string, oldest: string, newest: string) =>
+  `From modelpin ${version}, entries read ${oldest === newest ? '' : `${fmtDate(oldest)} to `}${fmtDate(newest)}. Modelpin does not poll vendors.`;
+export const DAY_LISTED = (name: string) => `${name} ids in the registry`;
+export const DAY_NO_REPLACEMENT = 'None in the registry; see the note';
+export const DAY_PLATFORMS = 'Azure OpenAI, Amazon Bedrock and sometimes Vertex AI set their own dates.'; // the C33 sentence
+export const DAY_GOOGLE =
+  'The Gemini API and Vertex AI set dates separately: an id listed on one can stay available, or be re-routed to another model, on the other. The date is from the page under Read from. Where the replacement comes from the other page, the note says so.';
+export const DAY_CHECK = 'Check your own app';
+export const DAY_CHECK_WHAT =
+  "Run both in your app's folder. The second reads the model ids in your source, and in modelpin.yaml if you have one. For each id the registry knows, it shows any shutdown date and replacement; any other id is shown as unknown, never as clear. It needs no API key and calls no model.";
+export const DAY_CHECK_LIMIT = (missed: string[]) =>
+  `The scan does not find every id: ${missed.length ? `it does not recognise ${and(missed)} in source, and it does not open .env or .env.local` : 'it does not open .env or .env.local, for example'}. If it finds no id, it stops with "no models declared". Cloud and router spellings vary: openai/gpt-4o comes back unknown, while azure/gpt-4o is read as gpt-4o and shown with OpenAI's date. List the vendor's own id under models: in modelpin.yaml, and the same command checks it.`;
+export const DAY_CLI = 'modelpin watch in the CLI reference';
+export const DAY_NOTES = 'Registry notes';
+export const DAY_NOTES_WHAT =
+  'Each note is printed as the release has it. Where a vendor names more than one replacement, the table has one of them and the note has the rest.';
+export const DAY_REPORTS = 'Reports that name this date';
+export const DAYS_HEAD = 'Model shutdown dates.';
+export const DAYS_REST = "Dates the vendors publish; each date's page gives the source and the day it was read.";
+export const DAYS_TITLE = (names: string[]) => `Model shutdown dates by day${names.length ? `: ${and(names)}` : ''} | Modelpin`;
+export const DAYS_DESC = (days: number, ids: number, names: string[], built: string) =>
+  `As of ${fmtDate(built)}: ${count(days, 'shutdown date')} in the registry ${days === 1 ? 'has' : 'have'} not passed, with ${count(ids, 'model id')} from ${and(names)}. Each date has its own page, with its source and how to check your own app.`;
+export const DAYS_PAST = 'Dates that have passed';
 
 // ---- Slice 6 pages. NEW lines (not in the reviewed copy file) are marked NEW: the owner approves
 // them on the preview before launch; the canary text is the published canary page's, verbatim. ----
@@ -305,6 +386,10 @@ export const L = {
   colModel: 'Model id',
   colLeft: 'Countdown',
   colRead: 'Read from',
+  colIds: 'Model ids',
+  earliest: 'earliest date', // beside a Gemini API date in the day-by-day table
+  shutdowns: 'Shutdown dates',
+  byDay: 'Shutdown dates, day by day',
   feed: 'Atom feed of shutdown dates',
   json: 'The registry as JSON',
   reportsFeed: 'Atom feed of Reports',

@@ -25,6 +25,7 @@ const jsonLd = [{
     <h1 class="h-1 two">{REGISTRY_HEAD} <span class="g">{C12_REST}</span></h1>
     <p class="fresh">{REGISTRY_FRESH(build.version, oldest, newest)}</p>
     <p class="machine">
+      <a href={href('/shutdowns/')}>{L.byDay}</a>
       <a href={href('/registry.json')}>{L.json}</a>
       <a href={href('/feeds/retirements.xml')}>{L.feed}</a>
     </p>

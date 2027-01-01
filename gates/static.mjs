@@ -22,6 +22,7 @@ export function walk(dir, ext) {
 
 const read = (f) => fs.readFileSync(f, 'utf8');
 const gz = (buf) => zlib.gzipSync(buf, { level: 9 }).length;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const rel = (f) => path.relative(ROOT, f).replaceAll('\\', '/');
 /** dist file -> its site path ("/registry/openai/x/") */
 export const sitePath = (f) => '/' + path.relative(DIST, f).replaceAll('\\', '/').replace(/index\.html$/, '');
@@ -133,7 +134,6 @@ export function counts() {
   const models = walk(path.join(DIST, 'registry'), ['index.html']).filter((f) => sitePath(f).split('/').length === 5);
   if (models.length !== reg.counts.pages) errors.push(`model pages ${models.length}, registry pages ${reg.counts.pages}`);
   if (reg.counts.pages !== reg.counts.entries + reg.counts.aliases) errors.push('pages != entries + aliases');
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   for (const p of reg.pages) {
     const f = path.join(DIST, 'registry', p.vendor, p.slug, 'index.html');
     if (!fs.existsSync(f)) { errors.push(`missing page for ${p.slug}`); continue; }
@@ -170,6 +170,61 @@ export function counts() {
     const m = h.match(/<p id="built" data-version="([^"]+)"/);
     if (!m) errors.push(`${rel(f)}: no built-from stamp`);
     else if (m[1] !== build.version || !/^v\d+\.\d+\.\d+$/.test(build.tag)) errors.push(`${rel(f)}: stamp ${m[1]} is not the release ${build.tag}`);
+  }
+  return errors;
+}
+
+/**
+ * MP-472: one page per shutdown date, counted again here from the file the release ships, and never a
+ * word that an id is gone. Notes are the registry's own text, so they are left out of the wording check.
+ */
+export async function shutdowns() {
+  const errors = [];
+  const { countWord, fmtDateLong } = await import('../src/lib/fmt.ts');
+  const { daysFrom, vendors } = JSON.parse(read(path.join(GEN, 'registry.json')));
+  const { models } = JSON.parse(read(path.join(GEN, 'registry-shipped.json')));
+  const want = new Map();
+  for (const m of models) if (m.retired_at && m.retired_at >= daysFrom) want.set(m.retired_at, [...(want.get(m.retired_at) ?? []), m]);
+  const dir = path.join(DIST, 'shutdowns');
+  if (!fs.existsSync(path.join(dir, 'index.html'))) return ['no /shutdowns/ page'];
+  const built = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  for (const d of built) if (!want.has(d)) errors.push(`/shutdowns/${d}/: the registry has no shutdown on that date`);
+  const index = read(path.join(dir, 'index.html'));
+  const llms = read(path.join(DIST, 'llms.txt'));
+  for (const [date, list] of want) {
+    const at = `/shutdowns/${date}/`;
+    if (!built.includes(date)) { errors.push(`${at}: no page for ${list.length} registry entries`); continue; }
+    const h = read(path.join(dir, date, 'index.html'));
+    const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
+    const h1 = text((main.match(/<h1\b[\s\S]*?<\/h1>/) || [''])[0]);
+    if (!h1.includes(fmtDateLong(date))) errors.push(`${at}: h1 "${h1.trim()}" does not name the date`);
+    // who set the date: a Google date belongs to the page it was read from, Vertex AI's or the Gemini API's
+    const setBy = new Map();
+    for (const m of list) {
+      const name = m.provider !== 'google' ? vendors.find((v) => v.id === m.provider).name
+        : m.source_url.startsWith('https://ai.google.dev/') ? 'Gemini API' : 'Vertex AI';
+      const ids = [m.id, ...(m.aliases ?? [])];
+      setBy.set(name, [...(setBy.get(name) ?? []), ...ids]);
+      for (const id of ids) if (!main.includes(`/registry/${m.provider}/${id}/"`)) errors.push(`${at}: no link to ${id}`);
+    }
+    for (const [name, ids] of setBy) {
+      const held = `${countWord(ids.length).toLowerCase()} ${name} model id${ids.length > 1 ? 's' : ''}`;
+      if (!h1.includes(held)) errors.push(`${at}: h1 does not say "${held}"`);
+    }
+    if (setBy.has('Gemini API') !== h1.includes('earliest shutdown date')) errors.push(`${at}: only a Gemini API date is an earliest date`);
+    if (/<td[^>]*>(active|deprecated|retired)<\/td>/.test(main)) errors.push(`${at}: shows a status beside a shutdown date`);
+    const rows = (main.match(/<tr data-vendor=/g) || []).length;
+    if (rows !== list.length) errors.push(`${at}: ${rows} rows, the registry has ${list.length} entries`);
+    for (const m of list) {
+      if (!main.includes(esc(m.notes))) errors.push(`${at}: no registry note for ${m.id}`);
+      if (!main.includes(`href="${esc(m.source_url)}"`) || !main.includes(`<time datetime="${m.fetched_at}">`)) errors.push(`${at}: no source or read date for ${m.id}`);
+      if (m.replacement_id && !main.includes(`>${esc(m.replacement_id)}<`)) errors.push(`${at}: no replacement for ${m.id}`);
+    }
+    const own = text(main.replace(/<blockquote\b[\s\S]*?<\/blockquote>/g, ' '));
+    const gone = own.match(/\bshuts? down\b|no longer|stops? working|will break/i);
+    if (gone) errors.push(`${at}: says "${gone[0]}"; the registry records only what a vendor listed`);
+    if (!index.includes(`${at}"`)) errors.push(`${at}: not linked from /shutdowns/`);
+    if (!llms.includes(`${at})`)) errors.push(`${at}: not in llms.txt`);
   }
   return errors;
 }
@@ -284,6 +339,26 @@ export async function unit() {
   eq(copy.modelAnswer('x', '2026-11-28', -3), 'x shut down on 28 Nov 2026.', 'S6 past');
   eq(copy.modelAnswer('x', '2027-01-14', 44), 'x shuts down on 14 Jan 2027.', 'S6 future');
   eq(copy.modelTitle('x', null), 'x retirement date: none announced | Modelpin', 'S1 title');
+
+  // MP-472: the shutdown date pages, before, on and after the day
+  const one = [{ name: 'OpenAI', ids: ['a', 'b'], earliest: false }];
+  const two = [...one, { name: 'Vertex AI', ids: ['c'], earliest: false }];
+  const api = [{ name: 'Gemini API', ids: ['d'], earliest: true }];
+  eq(copy.DAY_HEAD(one, '2027-01-14'), 'The Modelpin registry has two OpenAI model ids listed for shutdown on 14 January 2027.', 'day head');
+  eq(copy.DAY_HEAD(two, '2027-01-14'), 'The Modelpin registry has two OpenAI model ids and one Vertex AI model id listed for shutdown on 14 January 2027.', 'day head, two vendors');
+  eq(copy.DAY_HEAD(api, '2027-05-07'), 'The Modelpin registry has one Gemini API model id with 7 May 2027 as its earliest shutdown date.', 'day head, earliest date');
+  eq(copy.DAY_HEAD([...one, ...api], '2027-05-07'), 'The Modelpin registry has two OpenAI model ids listed for shutdown on 7 May 2027 and one Gemini API model id with that day as its earliest shutdown date.', 'day head, both kinds');
+  eq(copy.DAY_WHEN(2, '2027-01-12'), 'This page was built on 12 Jan 2027, 2 days before that date.', 'day when, N=2');
+  eq(copy.DAY_WHEN(1, '2027-01-13'), 'This page was built on 13 Jan 2027, 1 day before that date.', 'day when, N=1');
+  eq(copy.DAY_WHEN(0, '2027-01-14'), 'This page was built on 14 Jan 2027, the day itself.', 'day when, N=0');
+  eq(copy.DAY_WHEN(-1, '2027-01-15'), "That day has passed. The date alone does not show whether an id still answers; the registry note has what the vendor's page said when it was read.", 'day when, past');
+  eq(copy.DAY_REPLACEMENT(['r'], 0), 'Replacement in the registry: r.', 'day replacement, one');
+  eq(copy.DAY_REPLACEMENT(['r', 's'], 0), 'Replacements are in the table.', 'day replacement, two would read as pairs');
+  eq(copy.DAY_REPLACEMENT([], 1), 'No replacement in the registry; see the note.', 'day replacement, none');
+  eq(copy.dayTitle(one, '2027-01-14', ['a', 'b']), 'OpenAI shutdown date 14 January 2027: a, b | Modelpin', 'day title');
+  eq(copy.dayTitle(api, '2027-05-07', ['d']), 'Gemini API earliest shutdown date 7 May 2027: d | Modelpin', 'day title, earliest date');
+  const long = copy.dayTitle(two, '2027-09-14', ['x'.repeat(40), 'y'.repeat(41)]);
+  if (long.length > 90) errors.push(`day title: ${long.length} characters, the limit is 90`);
 
   // W-01..W-03 (security assessment 2026-12): engine text is data, never markup.
   const safe = await import('../src/lib/safe-html.ts');

@@ -6,7 +6,10 @@ src/data/generated/demo.json: the commands, the last command's output and exit c
 the tool reports, the scenario count, and when it ran (UTC). No API is called: the demo uses
 recorded answers.
 
-Run after scripts/export.py (it reads build.json for the tag).
+It also runs the release's source scan over a file that names every registry id and writes
+src/data/generated/scan.json: the ids the scan does not find (capture_scan).
+
+Run after scripts/export.py (it reads build.json for the tag and registry.json for the ids).
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GEN = ROOT / "src" / "data" / "generated"
 VENV = ROOT / ".cache" / "demo-venv"
 INSTALL = "pip install modelpin"
+SCAN = "modelpin watch --scan"
 
 
 def smoke_commands(readme: str) -> list[str]:
@@ -58,6 +62,44 @@ def ensure_venv(version: str) -> Path:
     if not exe.exists():
         sys.exit(f"modelpin was not installed at {exe}")
     return bindir
+
+
+def capture_scan(env: dict[str, str]) -> dict:
+    """Which registry ids the release's own source scan does not find (the shutdown pages say so).
+
+    Runs the command those pages print in a folder with one source file that names every id and
+    alias of the registry, one per line in quotes, and keeps the ids missing from its answer.
+    """
+    entries = json.loads((GEN / "registry.json").read_text(encoding="utf-8"))["entries"]
+    ids = [n for e in entries for n in (e["id"], *e["aliases"])]
+    with tempfile.TemporaryDirectory(prefix="mp-scan-") as tmp:
+        source = "".join(f'    "{i}",\n' for i in ids)
+        (Path(tmp) / "app.py").write_text(f"MODELS = [\n{source}]\n", encoding="utf-8")
+        run = subprocess.run(
+            [*shlex.split(SCAN), "--json"],
+            cwd=tmp,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            shell=os.name == "nt",
+        )
+    if run.returncode not in (0, 1, 3):  # all clear, a retiring id, an unknown id
+        sys.exit(
+            f"`{SCAN} --json` exited {run.returncode}:\n{run.stdout}\n{run.stderr}"
+        )
+    found = {
+        m["id"] for m in json.loads(run.stdout)["models"] if "scan" in m["sources"]
+    }
+    if not found & set(ids):
+        sys.exit(
+            f"`{SCAN}` found none of the registry's ids in a file that names them all"
+        )
+    return {
+        "command": SCAN,
+        "tried": len(ids),
+        "missed": [i for i in ids if i not in found],
+    }
 
 
 def main() -> None:
@@ -141,6 +183,14 @@ def main() -> None:
     )
     print(
         f"captured the offline demo from modelpin {build['version']}: exit {last.returncode}, {data['scenarios']} scenarios"
+    )
+
+    scan = capture_scan(env)
+    (GEN / "scan.json").write_text(
+        json.dumps(scan, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print(
+        f"`{SCAN}` finds {scan['tried'] - len(scan['missed'])} of the registry's {scan['tried']} ids in source"
     )
 
 

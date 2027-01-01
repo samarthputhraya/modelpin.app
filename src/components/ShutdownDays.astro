@@ -1,0 +1,29 @@
+---
+// The table of shutdown dates on /shutdowns/: the date first, linked to its page, then the vendors and
+// every id listed for it. Same table rules as RegistryTable: on phones each row becomes a card.
+import { L } from '../lib/copy';
+import { dayPath, fmtDateLong, href, type ShutdownDay } from '../lib/site';
+interface Props { days: ShutdownDay[]; caption: string }
+const { days, caption } = Astro.props;
+---
+<div class="table-wrap">
+  <table class="reg">
+    <caption class="vh">{caption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{L.shutdown}</th>
+        <th scope="col">{L.vendor}</th>
+        <th scope="col">{L.colIds}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {days.map((d) => (
+        <tr>
+          <th scope="row"><a class="id" href={href(dayPath(d.date))}><time datetime={d.date}>{fmtDateLong(d.date)}</time></a></th>
+          <td data-label={L.vendor}>{d.vendors.map((v) => (v.earliest ? `${v.name} (${L.earliest})` : v.name)).join(', ')}</td>
+          <td data-label={L.colIds}><span class="mono">{d.ids.join(', ')}</span></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

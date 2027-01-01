@@ -12,6 +12,7 @@ export const SAMPLES = {
     '/',
     '/docs/',
     '/reports/modelpin-drift-map-1/',
+    '/reports/modelpin-shutdown-census-1/', // five tables, long file paths
     '/paid-check/',
     '/canary/',
     '/accessibility/',

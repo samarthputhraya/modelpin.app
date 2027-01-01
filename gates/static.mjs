@@ -156,6 +156,20 @@ export function counts() {
     const f = path.join(DIST, p);
     if (fs.existsSync(f) && /\bshut down\b/i.test(text(read(f)))) errors.push(`/${p}: says "shut down" for a date that has passed`);
   }
+  // MP-506: a Report's page and the sitemap give the day it was published, which can be after it ran
+  const map = fs.existsSync(path.join(DIST, 'sitemap.xml')) ? read(path.join(DIST, 'sitemap.xml')) : '';
+  for (const r of JSON.parse(read(path.join(GEN, 'docs.json'))).reports) {
+    const f = path.join(DIST, 'reports', r.slug, 'index.html');
+    if (!fs.existsSync(f)) { errors.push(`missing page for the Report ${r.slug}`); continue; }
+    if (r.published < r.runDate) errors.push(`${r.slug}: published ${r.published}, before it ran on ${r.runDate}`);
+    if (!read(f).includes(`"datePublished":"${r.published}"`)) errors.push(`${r.slug}: datePublished is not ${r.published}`);
+    if (!new RegExp(`${r.path}</loc>\\s*<lastmod>${r.published}<`).test(map)) errors.push(`${r.slug}: sitemap.xml does not say ${r.published}`);
+  }
+  // an entity that was escaped twice shows as "&#39;" on the page
+  for (const f of walk(DIST, ['.html'])) {
+    const toc = (read(f).match(/<nav class="toc"[\s\S]*?<\/nav>/) || [''])[0];
+    if (/&amp;(#39|amp|quot|lt|gt);/.test(toc)) errors.push(`${sitePath(f)}: "On this page" shows an HTML entity`);
+  }
   // Q20: machine files. /registry.json is the shipped file, byte for byte.
   for (const p of ['registry.json', 'feeds/retirements.xml', 'sitemap.xml', 'robots.txt', 'favicon.ico', 'site.webmanifest',
     'brand/wordmark.svg', 'brand/icon.svg', 'brand/apple-touch-icon.png', 'brand/icon-192.png', 'brand/icon-512.png',

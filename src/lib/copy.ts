@@ -95,11 +95,12 @@ export const C17_COUNT = (n: number) => [
   String(n),
   'chat and text model ids with retirement dates, read from OpenAI, Anthropic and Google pages',
 ];
-export const C17_NEXT = (iso: string, id: string) => ['Next shutdown we have recorded:', `${fmtDate(iso)}, ${id}`];
+// chat and text only, as the list on the same page; since 0.5.10 the registry has earlier audio dates too
+export const C17_NEXT = (iso: string, id: string) => ['Next chat or text model shutdown in the registry:', `${fmtDate(iso)}, ${id}`];
 export const C17_ACCOUNT = ['No Modelpin account to create.', 'pip install and run.'];
 
 /** E3 announcement bar: generated, shown only in the 14 days before a date with 3+ shutdowns. */
-export const BANNER = (n: number, iso: string) => `${n} models shut down on ${fmtDate(iso)}.`;
+export const BANNER = (n: number, iso: string) => `The registry has ${n} entries with the shutdown date ${fmtDate(iso)}.`;
 export const BANNER_LINK = 'See which in the registry';
 
 // ---- Footer (C18-C20) ----
@@ -175,9 +176,9 @@ export const REGISTRY_HEAD = 'Model retirement dates.';
 export const VENDOR_HEAD = (vendor: string) => `${vendor} model retirement dates.`;
 export const REGISTRY_TITLE = 'Model retirement dates for OpenAI, Anthropic and Google | Modelpin';
 export const REGISTRY_DESC = (n: number) =>
-  `Shutdown dates for ${n} model ids from OpenAI, Anthropic and Google, each read from the vendor's own page on the day shown.`;
+  `${n} model ids from OpenAI, Anthropic and Google, with the shutdown date where one is announced, each read from the vendor's own page on the day shown.`;
 export const VENDOR_DESC = (vendor: string, n: number) =>
-  `Shutdown dates for ${n} ${vendor} model ids, each read from ${vendor}'s own page on the day shown.`;
+  `${n} ${vendor} model ids, with the shutdown date where one is announced, each read from ${vendor}'s own page on the day shown.`;
 export const VENDOR_SOURCES = 'Pages these dates were read from';
 export const FEED_TITLE = 'Modelpin: model shutdown dates';
 export const REGISTRY_FRESH = (version: string, oldest: string, newest: string) =>

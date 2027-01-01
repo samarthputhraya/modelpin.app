@@ -81,13 +81,7 @@ export function resolveLink(href: string, source: string, base: (p: string) => s
   return `${isDir ? ENGINE_TREE : ENGINE}${target}${anchor ? `#${anchor}` : ''}`;
 }
 
-/** Rendered inline HTML as plain text. Astro escapes it again where it is printed, so the entities go
- * back to characters here; `&amp;` last, or "&amp;lt;" would become "<". */
-const plain = (html: string): string =>
-  html
-    .replace(/<[^>]+>/g, '')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-
+/** `text` is plain and not escaped: print it as `{h.text}`, never with set:html. */
 export type Heading = { depth: number; text: string; id: string };
 
 /** Render one document. `source` is its path in the engine repo (for links). */
@@ -120,7 +114,7 @@ export function render(md: string, source: string, base: (p: string) => string):
     const n = seen.get(base0) ?? 0;
     seen.set(base0, n + 1);
     const id = n ? `${base0}-${n}` : base0;
-    headings.push({ depth: token.depth, text: plain(inner), id });
+    headings.push({ depth: token.depth, text: this.parser.parseInline(token.tokens, this.parser.textRenderer), id });
     return `<h${token.depth} id="${id}">${inner}</h${token.depth}>\n`;
   };
   renderer.table = function (this: Renderer, token: Tokens.Table) {

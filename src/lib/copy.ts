@@ -70,11 +70,11 @@ export const C12_HEAD = 'Retiring next.';
 export const C12_REST = "Dates from the vendors' own pages, each with the day it was read.";
 
 /** C13: the countdown on a shelf card and a model page. */
-export function c13When(days: number, retiredAt: string): string {
+export function c13When(days: number): string {
   if (days > 1) return `Shuts down in ${days} days`;
   if (days === 1) return 'Shuts down tomorrow';
   if (days === 0) return 'Shuts down today';
-  return `Shut down ${fmtDate(retiredAt)}`;
+  return 'Date passed'; // never "Shut down": see modelAnswer
 }
 export const C13_VENDOR_DATE = (vendor: string, iso: string) => `${vendor}, ${fmtDate(iso)}`;
 export const C13_REPLACEMENT = (id: string) => `Replacement: ${id}`;
@@ -186,10 +186,12 @@ export const REGISTRY_FRESH = (version: string, oldest: string, newest: string) 
 export const REGISTRY_EMPTY = (n: number) =>
   `No model matches. The registry has ${n} entries; an id it does not know is not cleared.`;
 
-/** S6: sentence one of a model page answers the search in words. */
+/** S6: sentence one of a model page answers the search in words. Once the date has passed it gives the
+ * date only (MP-502): a vendor can keep an id answering from another model, as Google does for
+ * gemini-2.5-flash, and the registry holds that in its note, not in a field. */
 export function modelAnswer(id: string, retiredAt: string | null, days: number | null): string {
   if (!retiredAt || days === null) return `${id} has no announced shutdown date.`;
-  return days < 0 ? `${id} shut down on ${fmtDate(retiredAt)}.` : `${id} shuts down on ${fmtDate(retiredAt)}.`;
+  return days < 0 ? `The shutdown date of ${id} was ${fmtDate(retiredAt)}.` : `${id} shuts down on ${fmtDate(retiredAt)}.`;
 }
 export const modelTitle = (id: string, retiredAt: string | null) =>
   `${id} retirement date: ${retiredAt ? fmtDate(retiredAt) : 'none announced'} | Modelpin`;

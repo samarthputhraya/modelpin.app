@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { docs } from '../../lib/markdown';
-import { fmtDate, href } from '../../lib/site';
+import { href } from '../../lib/site';
 import { L, REPORTS_HEAD, REPORTS_REST, REPORT_RUN } from '../../lib/copy';
 const reports = [...docs.reports].sort((a, b) => b.runDate.localeCompare(a.runDate));
 ---
@@ -13,7 +13,7 @@ const reports = [...docs.reports].sort((a, b) => b.runDate.localeCompare(a.runDa
       {reports.map((r) => (
         <li class="card-w">
           <h2 class="h-3"><a href={href(r.path)}>{r.title}</a></h2>
-          <p>{REPORT_RUN(fmtDate(r.runDate))}</p>
+          <p>{REPORT_RUN(r.slug, r.runDate)}</p>
         </li>
       ))}
     </ul>

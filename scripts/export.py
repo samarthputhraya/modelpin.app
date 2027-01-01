@@ -272,10 +272,13 @@ DOC_PAGES = [
     {"path": "/method/fp-measurement/", "file": "docs/fp-measurement.md"},
     {"path": "/method/live-validation/", "file": "docs/live-validation.md"},
 ]
-REPORTS = [
-    "docs/reports/modelpin-drift-map-1.md",
-    "docs/reports/modelpin-voicerag-abstention-1.md",
-]
+#: Each Report with the day it was published: the day its file first reached the engine's `main`.
+#: The run date is read from its text and can be earlier, as it is for the census.
+REPORTS = {
+    "docs/reports/modelpin-drift-map-1.md": "2026-06-24",
+    "docs/reports/modelpin-voicerag-abstention-1.md": "2026-09-05",
+    "docs/reports/modelpin-shutdown-census-1.md": "2027-01-01",
+}
 
 
 def readme_sections(md: str) -> dict[str, str]:
@@ -302,6 +305,20 @@ def split_title(md: str, path: str) -> tuple[str, str]:
         if line.startswith("# "):
             return line[2:].strip(), "\n".join(lines[i + 1 :]).strip("\n")
     sys.exit(f"{path} at the release tag has no '# ' title")
+
+
+RUN_DATE = re.compile(
+    r"\b(20\d\d-\d\d-\d\d)\b|\b(\d{1,2} (?:January|February|March|April|May|June|July"
+    r"|August|September|October|November|December) 20\d\d)\b"
+)
+
+
+def run_date(body: str, path: str) -> str:
+    """The first date in a Report's opening lines, as 2026-12-25 or as 25 December 2026."""
+    m = RUN_DATE.search(body[:900])
+    if not m:
+        sys.exit(f"{path}: no run date in its opening lines")
+    return m[1] or dt.datetime.strptime(m[2], "%d %B %Y").date().isoformat()
 
 
 def docs(at_tag) -> dict:
@@ -349,18 +366,16 @@ def docs(at_tag) -> dict:
                 {"path": p["path"], "title": title, "source": p["file"], "md": body}
             )
     reports = []
-    for path in REPORTS:
+    for path, published in REPORTS.items():
         title, body = split_title(read(path), path)
-        m = re.search(r"(20\d\d-\d\d-\d\d)", body[:900])
-        if not m:
-            sys.exit(f"{path}: no run date in its opening lines")
         slug = path.rsplit("/", 1)[1][:-3]
         reports.append(
             {
                 "path": f"/reports/{slug}/",
                 "slug": slug,
                 "title": title,
-                "runDate": m.group(1),
+                "runDate": run_date(body, path),
+                "published": published,
                 "source": path,
                 "md": body,
             }

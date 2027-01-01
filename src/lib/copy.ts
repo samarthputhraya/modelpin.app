@@ -335,8 +335,15 @@ export const DOC_FROM = (source: string, version: string) => ['From', `at modelp
 export const DOC_ON_PAGE = 'On this page';
 export const DOC_NAV_LABEL = 'Docs, method and reports';
 export const REPORTS_HEAD = 'Reports.';
-export const REPORTS_REST = 'Measurements from open suites, with the settings and the day they ran. Measurement and opinion, never a ranking.';
-export const REPORT_RUN = (date: string) => `Run ${date}.`;
+// The Shutdown Census replays no suite: it read public code and sent single requests (MP-506). Two lines
+// of the social image hold about 140 letters, and the last words must not be cut.
+export const REPORTS_REST =
+  'Measurements from open suites, public code and OpenAI API requests, with the method and dates. Measurement and opinion, never a ranking.';
+/** A Report whose evidence is from more than one day says so; the others ran on one day. */
+const REPORT_DATES: Record<string, string> = {
+  'modelpin-shutdown-census-1': 'Census run 25 Dec 2026; API requests sent 29 Nov and 26 Dec 2026.',
+};
+export const REPORT_RUN = (slug: string, runDate: string) => REPORT_DATES[slug] ?? `Run ${fmtDate(runDate)}.`;
 export const CHANGELOG_TITLE = 'Changelog';
 export const CHANGELOG_DESC = (version: string, date: string) => `Every released version of Modelpin, newest first. Latest: ${version}, ${date}.`;
 export const RELEASED = (date: string) => `Released ${date}.`;

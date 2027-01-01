@@ -81,6 +81,7 @@ export function resolveLink(href: string, source: string, base: (p: string) => s
   return `${isDir ? ENGINE_TREE : ENGINE}${target}${anchor ? `#${anchor}` : ''}`;
 }
 
+/** `text` is plain and not escaped: print it as `{h.text}`, never with set:html. */
 export type Heading = { depth: number; text: string; id: string };
 
 /** Render one document. `source` is its path in the engine repo (for links). */
@@ -113,7 +114,7 @@ export function render(md: string, source: string, base: (p: string) => string):
     const n = seen.get(base0) ?? 0;
     seen.set(base0, n + 1);
     const id = n ? `${base0}-${n}` : base0;
-    headings.push({ depth: token.depth, text: inner.replace(/<[^>]+>/g, ''), id });
+    headings.push({ depth: token.depth, text: this.parser.parseInline(token.tokens, this.parser.textRenderer), id });
     return `<h${token.depth} id="${id}">${inner}</h${token.depth}>\n`;
   };
   renderer.table = function (this: Renderer, token: Tokens.Table) {

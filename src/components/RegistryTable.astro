@@ -42,7 +42,7 @@ const rows = byShutdown(entries);
             {!oneDate && <td data-label={L.shutdown}>{e.retiredAt ? <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time> : L.none}</td>}
             {!oneDate && (
               <td data-label={L.colLeft} class={isSoon(e.daysLeft) ? 'soon' : undefined}>
-                {e.retiredAt && e.daysLeft !== null ? c13When(e.daysLeft, e.retiredAt) : null}
+                {e.retiredAt && e.daysLeft !== null ? c13When(e.daysLeft) : null}
               </td>
             )}
             <td data-label={L.replacement}>

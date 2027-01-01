@@ -64,7 +64,7 @@ const jsonLd = [{
                 {dayFor(e.retiredAt)
                   ? <a href={href(dayPath(e.retiredAt))}><time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time></a>
                   : <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time>}
-                <span class={isSoon(e.daysLeft) ? 'soon' : undefined}> · {c13When(e.daysLeft, e.retiredAt)}</span>
+                <span class={isSoon(e.daysLeft) ? 'soon' : undefined}> · {c13When(e.daysLeft)}</span>
               </>
             ) : L.none}
           </dd>

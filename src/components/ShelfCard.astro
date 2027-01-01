@@ -5,7 +5,7 @@ interface Props { e: Entry }
 const { e } = Astro.props;
 ---
 <a class="m" href={href(modelPath(e.vendor, e.id))}>
-  <span class:list={['when', { soon: isSoon(e.daysLeft) }]}>{c13When(e.daysLeft!, e.retiredAt!)}</span>
+  <span class:list={['when', { soon: isSoon(e.daysLeft) }]}>{c13When(e.daysLeft!)}</span>
   <h3>{e.id}</h3>
   <span class="meta">{C13_VENDOR_DATE(e.vendorName, e.retiredAt!)}</span>
   <span class="meta">{e.replacementId ? C13_REPLACEMENT(e.replacementId) : C13_NO_REPLACEMENT}</span>

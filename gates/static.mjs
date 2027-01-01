@@ -143,6 +143,18 @@ export function counts() {
     if (!h.includes(`<time datetime="${e.fetchedAt}">`)) errors.push(`${p.slug}: no read date`);
     if (!h.includes(esc(e.notes))) errors.push(`${p.slug}: no vendor note`);
     if (!h.includes(`<h1>${esc(p.slug)}</h1>`)) errors.push(`${p.slug}: h1 is not the id`);
+    // MP-502: a vendor can re-route an id after its date, so the page gives the date, never "shut down".
+    // The description is read too; the note is the registry's own text and is left out.
+    if (e.retiredAt && e.daysLeft < 0) {
+      const desc = (h.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+      const own = `${desc} ${text(h.slice(h.indexOf('<main'), h.indexOf('</main>')).replace(/<blockquote\b[\s\S]*?<\/blockquote>/g, ' '))}`;
+      if (/\bshut down\b/i.test(own)) errors.push(`${p.slug}: says "shut down" for a date that has passed`);
+    }
+  }
+  // the same rule on the tables and in the feed, where no registry note is printed
+  for (const p of ['registry/index.html', ...reg.vendors.map((v) => `registry/${v.id}/index.html`), 'feeds/retirements.xml']) {
+    const f = path.join(DIST, p);
+    if (fs.existsSync(f) && /\bshut down\b/i.test(text(read(f)))) errors.push(`/${p}: says "shut down" for a date that has passed`);
   }
   // Q20: machine files. /registry.json is the shipped file, byte for byte.
   for (const p of ['registry.json', 'feeds/retirements.xml', 'sitemap.xml', 'robots.txt', 'favicon.ico', 'site.webmanifest',
@@ -330,13 +342,13 @@ export async function unit() {
   const errors = [];
   const copy = await import('../src/lib/copy.ts');
   const eq = (a, b, what) => { if (a !== b) errors.push(`${what}: got "${a}", want "${b}"`); };
-  eq(copy.c13When(44, '2027-01-14'), 'Shuts down in 44 days', 'C13 N>1');
-  eq(copy.c13When(2, '2026-12-03'), 'Shuts down in 2 days', 'C13 N=2');
-  eq(copy.c13When(1, '2026-12-02'), 'Shuts down tomorrow', 'C13 N=1');
-  eq(copy.c13When(0, '2026-12-01'), 'Shuts down today', 'C13 N=0');
-  eq(copy.c13When(-3, '2026-11-28'), 'Shut down 28 Nov 2026', 'C13 past');
+  eq(copy.c13When(44), 'Shuts down in 44 days', 'C13 N>1');
+  eq(copy.c13When(2), 'Shuts down in 2 days', 'C13 N=2');
+  eq(copy.c13When(1), 'Shuts down tomorrow', 'C13 N=1');
+  eq(copy.c13When(0), 'Shuts down today', 'C13 N=0');
+  eq(copy.c13When(-3), 'Date passed', 'C13 past');
   eq(copy.modelAnswer('x', null, null), 'x has no announced shutdown date.', 'S6 none');
-  eq(copy.modelAnswer('x', '2026-11-28', -3), 'x shut down on 28 Nov 2026.', 'S6 past');
+  eq(copy.modelAnswer('x', '2026-11-28', -3), 'The shutdown date of x was 28 Nov 2026.', 'S6 past');
   eq(copy.modelAnswer('x', '2027-01-14', 44), 'x shuts down on 14 Jan 2027.', 'S6 future');
   eq(copy.modelTitle('x', null), 'x retirement date: none announced | Modelpin', 'S1 title');
 

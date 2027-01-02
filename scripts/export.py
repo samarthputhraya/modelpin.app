@@ -99,6 +99,13 @@ GOOGLE_PAGES = {
     "ai.google.dev": ("gemini-api", "Gemini API", True),
 }
 
+#: The registry carries one replacement per entry. Where the date is Vertex AI's and the replacement is
+#: the Gemini API's, the entry's note says so in these words, then names Vertex AI's own, and the site
+#: says which service names which (MP-505).
+GEMINI_API_REPLACEMENT = re.compile(
+    r"carried as the replacement rather than Vertex's ([\w.-]*\w)"
+)
+
 
 def listed_on(entry: dict) -> tuple[str, str, bool]:
     """Who set an entry's shutdown date, as (group id, name, earliest only)."""
@@ -194,7 +201,19 @@ def registry(raw: str, today: dt.date) -> dict:
             "sourceHost": urlparse(m["source_url"]).hostname,
             "fetchedAt": m["fetched_at"],
             "notes": m["notes"],
+            "dateOn": None,
+            "replacementOn": None,
+            "replacementOther": None,
         }
+        if vendor == "google":
+            # from the first date page on, so the service stays named once the day has passed
+            if retired and retired >= SHUTDOWN_PAGES_FROM:
+                _, name, earliest = listed_on(e)
+                e["dateOn"] = {"name": name, "earliest": earliest}
+            other = GEMINI_API_REPLACEMENT.search(m["notes"])
+            if other:
+                e["replacementOn"] = "Gemini API"
+                e["replacementOther"] = other.group(1)
         entries.append(e)
         pages.append(
             {"vendor": vendor, "slug": m["id"], "entry": m["id"], "alias": False}

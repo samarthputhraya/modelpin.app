@@ -125,6 +125,12 @@ export function links() {
   return errors;
 }
 
+/** A model page's own words: its description and its text, without the registry's note. */
+const ownText = (h) => {
+  const desc = (h.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+  return `${desc} ${text(h.slice(h.indexOf('<main'), h.indexOf('</main>')).replace(/<blockquote\b[\s\S]*?<\/blockquote>/g, ' '))}`;
+};
+
 /** Slice 1: one page per entry and alias; Q17 source, read date and note; Q19/C20 the stamp. */
 export function counts() {
   const errors = [];
@@ -144,11 +150,35 @@ export function counts() {
     if (!h.includes(esc(e.notes))) errors.push(`${p.slug}: no vendor note`);
     if (!h.includes(`<h1>${esc(p.slug)}</h1>`)) errors.push(`${p.slug}: h1 is not the id`);
     // MP-502: a vendor can re-route an id after its date, so the page gives the date, never "shut down".
-    // The description is read too; the note is the registry's own text and is left out.
-    if (e.retiredAt && e.daysLeft < 0) {
-      const desc = (h.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
-      const own = `${desc} ${text(h.slice(h.indexOf('<main'), h.indexOf('</main>')).replace(/<blockquote\b[\s\S]*?<\/blockquote>/g, ' '))}`;
-      if (/\bshut down\b/i.test(own)) errors.push(`${p.slug}: says "shut down" for a date that has passed`);
+    if (e.retiredAt && e.daysLeft < 0 && /\bshut down\b/i.test(ownText(h))) errors.push(`${p.slug}: says "shut down" for a date that has passed`);
+  }
+  // MP-505: Google dates its two services apart, so a Google date comes with the service it is from, also
+  // after the day, and never as "shuts down". Worked out again here from the file the release ships.
+  for (const m of JSON.parse(read(path.join(GEN, 'registry-shipped.json'))).models) {
+    if (m.provider !== 'google' || !m.retired_at || m.retired_at < reg.daysFrom) continue;
+    const api = m.source_url.startsWith('https://ai.google.dev/');
+    const ahead = byId.get(m.id).daysLeft >= 0;
+    const other = m.notes.includes("as the replacement rather than Vertex's"); // the replacement is the Gemini API's
+    for (const id of [m.id, ...(m.aliases ?? [])]) {
+      const f = path.join(DIST, 'registry', 'google', id, 'index.html');
+      if (!fs.existsSync(f)) continue; // reported above
+      const own = ownText(read(f));
+      const want = `${api ? `The earliest shutdown date of ${id} on the Gemini API` : `The shutdown date of ${id} on Vertex AI`} ${ahead ? 'is' : 'was'} `;
+      if (own.split(want).length !== 3) errors.push(`${id}: the description and the page do not both say "${want}..."`);
+      if (/\bshuts? down\b/i.test(own)) errors.push(`${id}: says "shuts down" for a date one Google service set`);
+      if (other && !own.includes(`Replacement on the Gemini API: ${m.replacement_id}. Vertex AI names `)) errors.push(`${id}: does not say which service names which replacement`);
+      if (other && !own.includes('Date read from ')) errors.push(`${id}: reads as if the replacement came from the page of the date`);
+    }
+    for (const [p, tag] of [['index.html', 'a'], ['registry/index.html', 'tr'], ['registry/google/index.html', 'tr'], ['feeds/retirements.xml', 'entry']]) {
+      const f = path.join(DIST, p);
+      if (!fs.existsSync(f)) continue;
+      const item = read(f).split(new RegExp(`(?=<${tag}[ >])`)).map((s) => s.split(`</${tag}>`)[0]).find((s) => s.includes(`/registry/google/${m.id}/`));
+      if (!item) { if (p !== 'index.html') errors.push(`/${p}: no line for ${m.id}`); continue; } // the home page shows ten at most
+      const line = text(item);
+      if (/\bshuts? down\b/i.test(line)) errors.push(`/${p}: says ${m.id} "shuts down"`);
+      if ((ahead || tag === 'entry') && !line.includes(api ? 'arliest shutdown' : 'Vertex AI')) errors.push(`/${p}: does not say whose date ${m.id} has: "${line.trim()}"`);
+      if (other && !line.includes('Gemini API')) errors.push(`/${p}: does not say the replacement of ${m.id} is the Gemini API's`);
+      if (other && tag !== 'tr' && !line.includes('Date read ')) errors.push(`/${p}: reads as if the replacement of ${m.id} came from the page of its date`);
     }
   }
   // the same rule on the tables and in the feed, where no registry note is printed
@@ -365,6 +395,25 @@ export async function unit() {
   eq(copy.modelAnswer('x', '2026-11-28', -3), 'The shutdown date of x was 28 Nov 2026.', 'S6 past');
   eq(copy.modelAnswer('x', '2027-01-14', 44), 'x shuts down on 14 Jan 2027.', 'S6 future');
   eq(copy.modelTitle('x', null), 'x retirement date: none announced | Modelpin', 'S1 title');
+
+  // MP-505: a Google date names the service that set it, before and after the day
+  const vertex = { name: 'Vertex AI', earliest: false };
+  const gemini = { name: 'Gemini API', earliest: true };
+  eq(copy.c13When(27, vertex), 'Vertex AI shutdown in 27 days', 'C13 Vertex AI, N>1');
+  eq(copy.c13When(1, vertex), 'Vertex AI shutdown tomorrow', 'C13 Vertex AI, N=1');
+  eq(copy.c13When(0, vertex), 'Vertex AI shutdown today', 'C13 Vertex AI, N=0');
+  eq(copy.c13When(73, gemini), 'Earliest shutdown in 73 days', 'C13 Gemini API');
+  eq(copy.modelAnswer('x', '2027-01-28', 27, vertex), 'The shutdown date of x on Vertex AI is 28 Jan 2027.', 'S6 Vertex AI');
+  eq(copy.modelAnswer('x', '2027-05-07', 126, gemini), 'The earliest shutdown date of x on the Gemini API is 7 May 2027.', 'S6 Gemini API');
+  eq(copy.modelTitle('x', '2027-01-28', vertex), 'x retirement date on Vertex AI: 28 Jan 2027 | Modelpin', 'S1 title, Vertex AI');
+  eq(copy.modelTitle('x', '2027-05-07', gemini), 'x earliest retirement date: 7 May 2027 | Modelpin', 'S1 title, Gemini API');
+  eq(copy.C17_NEXT('2027-01-28', 'x', vertex)[1], '28 Jan 2027, x on Vertex AI', 'C17 next, Vertex AI');
+  eq(copy.C17_NEXT('2027-05-07', 'x', gemini)[1], '7 May 2027 at the earliest, x on the Gemini API', 'C17 next, Gemini API');
+  eq(copy.c13When(-1, vertex), 'Date passed', 'C13 Vertex AI, past');
+  eq(copy.modelAnswer('x', '2027-01-28', -1, vertex), 'The shutdown date of x on Vertex AI was 28 Jan 2027.', 'S6 Vertex AI, past');
+  eq(copy.modelAnswer('x', '2027-05-07', -1, gemini), 'The earliest shutdown date of x on the Gemini API was 7 May 2027.', 'S6 Gemini API, past');
+  eq(copy.C13_REPLACEMENT('r', 'Gemini API'), 'Replacement on the Gemini API: r', 'C13 replacement from the other page');
+  eq(copy.C13_READ('2026-11-27', 'h', true), 'Date read 27 Nov 2026 from h', 'C13 only the date is from this page');
 
   // MP-472: the shutdown date pages, before, on and after the day
   const one = [{ name: 'OpenAI', ids: ['a', 'b'], earliest: false }];

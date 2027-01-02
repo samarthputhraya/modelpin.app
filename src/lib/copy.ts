@@ -69,17 +69,24 @@ export const C12_HEAD = 'Retiring next.';
 // web page; no entry was read from an API.
 export const C12_REST = "Dates from the vendors' own pages, each with the day it was read.";
 
+/** Whose page a Google date is from (scripts/export.py, from the first date page on). Google dates its two
+ * services apart, so a line about such a date names the service and never says "shuts down" (MP-505). */
+export type DateOn = { name: string; earliest: boolean } | null;
+const service = (on: { name: string }) => (on.name === 'Gemini API' ? `the ${on.name}` : on.name);
+
 /** C13: the countdown on a shelf card and a model page. */
-export function c13When(days: number): string {
-  if (days > 1) return `Shuts down in ${days} days`;
-  if (days === 1) return 'Shuts down tomorrow';
-  if (days === 0) return 'Shuts down today';
-  return 'Date passed'; // never "Shut down": see modelAnswer
+export function c13When(days: number, on: DateOn = null): string {
+  if (days < 0) return 'Date passed'; // never "Shut down": see modelAnswer
+  const when = days > 1 ? `in ${days} days` : days === 1 ? 'tomorrow' : 'today';
+  return on ? `${on.earliest ? 'Earliest' : on.name} shutdown ${when}` : `Shuts down ${when}`;
 }
 export const C13_VENDOR_DATE = (vendor: string, iso: string) => `${vendor}, ${fmtDate(iso)}`;
-export const C13_REPLACEMENT = (id: string) => `Replacement: ${id}`;
+/** `on` is the service whose page names the replacement, where that is not the page the date is from. */
+export const C13_REPLACEMENT = (id: string, on: string | null = null) => `Replacement${on ? ` on the ${on}` : ''}: ${id}`;
 export const C13_NO_REPLACEMENT = 'No replacement named';
-export const C13_READ = (iso: string, host: string) => `Read ${fmtDate(iso)} from ${host}`;
+/** `dateOnly`: the replacement beside it was read from another page, so only the date is from this one. */
+export const C13_READ = (iso: string, host: string, dateOnly = false) => `${dateOnly ? 'Date read' : 'Read'} ${fmtDate(iso)} from ${host}`;
+export const OTHER_REPLACEMENT = (id: string) => `Vertex AI names ${id}.`;
 export const SHELF_EMPTY = 'No shutdown dates are announced in the registry right now.'; // spec 7.1
 export const C14_PROOF = 'The proof is text you can copy.';
 export const C15_PROOF = (version: string, date: string) =>
@@ -96,7 +103,10 @@ export const C17_COUNT = (n: number) => [
   'chat and text model ids with retirement dates, read from OpenAI, Anthropic and Google pages',
 ];
 // chat and text only, as the list on the same page; since 0.5.10 the registry has earlier audio dates too
-export const C17_NEXT = (iso: string, id: string) => ['Next chat or text model shutdown in the registry:', `${fmtDate(iso)}, ${id}`];
+export const C17_NEXT = (iso: string, id: string, on: DateOn = null) => [
+  'Next chat or text model shutdown in the registry:',
+  `${fmtDate(iso)}${on?.earliest ? ' at the earliest' : ''}, ${id}${on ? ` on ${service(on)}` : ''}`,
+];
 export const C17_ACCOUNT = ['No Modelpin account to create.', 'pip install and run.'];
 
 /** E3 announcement bar: generated, shown only in the 14 days before a date with 3+ shutdowns. */
@@ -188,13 +198,18 @@ export const REGISTRY_EMPTY = (n: number) =>
 
 /** S6: sentence one of a model page answers the search in words. Once the date has passed it gives the
  * date only (MP-502): a vendor can keep an id answering from another model, as Google does for
- * gemini-2.5-flash, and the registry holds that in its note, not in a field. */
-export function modelAnswer(id: string, retiredAt: string | null, days: number | null): string {
+ * gemini-2.5-flash, and the registry holds that in its note, not in a field. A Google date is one
+ * service's, so the sentence names it, before and after the day (MP-505). */
+export function modelAnswer(id: string, retiredAt: string | null, days: number | null, on: DateOn = null): string {
   if (!retiredAt || days === null) return `${id} has no announced shutdown date.`;
-  return days < 0 ? `The shutdown date of ${id} was ${fmtDate(retiredAt)}.` : `${id} shuts down on ${fmtDate(retiredAt)}.`;
+  const date = fmtDate(retiredAt);
+  if (on) return `The ${on.earliest ? 'earliest ' : ''}shutdown date of ${id} on ${service(on)} ${days < 0 ? 'was' : 'is'} ${date}.`;
+  return days < 0 ? `The shutdown date of ${id} was ${date}.` : `${id} shuts down on ${date}.`;
 }
-export const modelTitle = (id: string, retiredAt: string | null) =>
-  `${id} retirement date: ${retiredAt ? fmtDate(retiredAt) : 'none announced'} | Modelpin`;
+export const modelTitle = (id: string, retiredAt: string | null, on: DateOn = null) =>
+  `${id} ${on?.earliest ? 'earliest ' : ''}retirement date${on && !on.earliest ? ` on ${service(on)}` : ''}: ${retiredAt ? fmtDate(retiredAt) : 'none announced'} | Modelpin`;
+/** The label before the date in a model page's social image. */
+export const SHUTDOWN_LABEL = (on: DateOn) => (on ? `${on.earliest ? 'Earliest' : on.name} shutdown` : L.shutdown);
 export const vendorTitle = (vendor: string) => `${vendor} model retirement dates | Modelpin`;
 export const CHECK_ON = (id: string) => `Check your app on ${id}`;
 
@@ -259,8 +274,10 @@ export const DAY_FRESH = (version: string, oldest: string, newest: string) =>
 export const DAY_LISTED = (name: string) => `${name} ids in the registry`;
 export const DAY_NO_REPLACEMENT = 'None in the registry; see the note';
 export const DAY_PLATFORMS = 'Azure OpenAI, Amazon Bedrock and sometimes Vertex AI set their own dates.'; // the C33 sentence
-export const DAY_GOOGLE =
-  'The Gemini API and Vertex AI set dates separately: an id listed on one can stay available, or be re-routed to another model, on the other. The date is from the page under Read from. Where the replacement comes from the other page, the note says so.';
+/** Also on the page of every Google model that has a date. */
+export const GOOGLE_TWO_DATES =
+  "The Gemini API and Vertex AI (Agent Platform on Google's cloud page) set dates separately: an id listed on one can stay available, or be re-routed to another model, on the other.";
+export const DAY_GOOGLE = `${GOOGLE_TWO_DATES} The date is from the page under Read from. Where the replacement comes from the other page, the note says so.`;
 export const DAY_CHECK = 'Check your own app';
 export const DAY_CHECK_WHAT =
   "Run both in your app's folder. The second reads the model ids in your source, and in modelpin.yaml if you have one. For each id the registry knows, it shows any shutdown date and replacement; any other id is shown as unknown, never as clear. It needs no API key and calls no model.";

@@ -42,13 +42,13 @@ const rows = byShutdown(entries);
             {!oneDate && <td data-label={L.shutdown}>{e.retiredAt ? <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time> : L.none}</td>}
             {!oneDate && (
               <td data-label={L.colLeft} class={isSoon(e.daysLeft) ? 'soon' : undefined}>
-                {e.retiredAt && e.daysLeft !== null ? c13When(e.daysLeft) : null}
+                {e.retiredAt && e.daysLeft !== null ? c13When(e.daysLeft, e.dateOn) : null}
               </td>
             )}
             <td data-label={L.replacement}>
               {e.replacementId
                 ? (rp ? <a class="mono" href={href(modelPath(rp.vendor, rp.slug))}>{e.replacementId}</a> : <span class="mono">{e.replacementId}</span>)
-                : oneDate ? DAY_NO_REPLACEMENT : C13_NO_REPLACEMENT}
+                : oneDate ? DAY_NO_REPLACEMENT : C13_NO_REPLACEMENT}{e.replacementOn ? ` (${e.replacementOn})` : null}
             </td>
             <td data-label={L.colRead}>
               <span><a href={e.sourceUrl} rel="noopener">{e.sourceHost}</a>, <time datetime={e.fetchedAt}>{fmtDate(e.fetchedAt)}</time></span>

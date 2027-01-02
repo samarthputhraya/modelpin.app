@@ -13,11 +13,11 @@ export function GET({ site }: APIContext) {
   const entries = dated.map((e) => {
     const url = absolute(modelPath(e.vendor, e.id), site);
     const summary = [
-      e.replacementId ? C13_REPLACEMENT(e.replacementId) : C13_NO_REPLACEMENT,
-      C13_READ(e.fetchedAt, e.sourceHost ?? ''),
+      e.replacementId ? C13_REPLACEMENT(e.replacementId, e.replacementOn) : C13_NO_REPLACEMENT,
+      C13_READ(e.fetchedAt, e.sourceHost ?? '', !!e.replacementOn),
     ].join('. ');
     return `  <entry>
-    <title>${esc(modelAnswer(e.id, e.retiredAt, e.daysLeft))}</title>
+    <title>${esc(modelAnswer(e.id, e.retiredAt, e.daysLeft, e.dateOn))}</title>
     <id>${esc(url)}</id>
     <link href="${esc(url)}"/>
     <updated>${e.fetchedAt}T00:00:00Z</updated>

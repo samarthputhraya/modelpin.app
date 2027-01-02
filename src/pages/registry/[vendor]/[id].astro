@@ -2,7 +2,8 @@
 // One page per registry entry and one per alias (decisions C3, U3, U4, S6).
 import Base from '../../../layouts/Base.astro';
 import {
-  CHECK_ON, C13_NO_REPLACEMENT, C13_READ, C33_SHORT, L, c13When, modelAnswer, modelTitle,
+  CHECK_ON, C13_NO_REPLACEMENT, C13_READ, C13_REPLACEMENT, C33_SHORT, GOOGLE_TWO_DATES, L, OTHER_REPLACEMENT, SHUTDOWN_LABEL,
+  c13When, modelAnswer, modelTitle,
 } from '../../../lib/copy';
 import { absolute, build, byId, dayFor, dayPath, fmtDate, href, isSoon, modelPath, pageFor, registry } from '../../../lib/site';
 import { LINKS } from '../../../lib/links';
@@ -15,15 +16,15 @@ const { page } = Astro.props;
 const e = byId.get(page.entry)!;
 const id = page.slug;
 const path = modelPath(e.vendor, id);
-const answer = modelAnswer(id, e.retiredAt, e.daysLeft);
+const answer = modelAnswer(id, e.retiredAt, e.daysLeft, e.dateOn);
 const replacementPage = e.replacementId ? pageFor(e.replacementId) : undefined;
 const otherAliases = e.aliases.filter((a) => a !== id);
 const canCheck = !e.modality && e.replacementId;
 
 const description = [
   answer,
-  e.replacementId ? `Replacement named: ${e.replacementId}.` : `${C13_NO_REPLACEMENT}.`,
-  `Status: ${e.status}. Read from ${e.sourceHost} on ${fmtDate(e.fetchedAt)}.`,
+  e.replacementId ? `Replacement named${e.replacementOn ? ` on the ${e.replacementOn}` : ''}: ${e.replacementId}.` : `${C13_NO_REPLACEMENT}.`,
+  `Status: ${e.status}. ${e.replacementOn ? 'Date read' : 'Read'} from ${e.sourceHost} on ${fmtDate(e.fetchedAt)}.`,
 ].join(' ');
 
 const crumbs = [
@@ -37,8 +38,8 @@ const jsonLd = [{
   itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: absolute(c.path, Astro.site) })),
 }];
 ---
-<Base title={modelTitle(id, e.retiredAt)} description={description} path={path} current={L.registry} jsonLd={jsonLd}
-  ogTitle={id} ogLine={`${L.shutdown}: ${e.retiredAt ? fmtDate(e.retiredAt) : L.none}. ${C13_READ(e.fetchedAt, e.sourceHost ?? '')}.`}>
+<Base title={modelTitle(id, e.retiredAt, e.dateOn)} description={description} path={path} current={L.registry} jsonLd={jsonLd}
+  ogTitle={id} ogLine={`${SHUTDOWN_LABEL(e.dateOn)}: ${e.retiredAt ? fmtDate(e.retiredAt) : L.none}. ${C13_READ(e.fetchedAt, e.sourceHost ?? '')}.`}>
   <article class="wrap model" data-entry={e.id} data-alias={page.alias ? 'true' : 'false'}>
     <nav class="crumbs" aria-label={L.breadcrumb}>
       <ol>
@@ -50,7 +51,7 @@ const jsonLd = [{
     <h1>{id}</h1>
     <p class="lead h-3 two">
       {answer}{' '}
-      <span class="g">{e.replacementId ? `${L.replacement}: ${e.replacementId}.` : `${C13_NO_REPLACEMENT}.`}</span>
+      <span class="g">{e.replacementId ? `${C13_REPLACEMENT(e.replacementId, e.replacementOn)}.` : `${C13_NO_REPLACEMENT}.`}{e.replacementOther ? ` ${OTHER_REPLACEMENT(e.replacementOther)}` : null}</span>
     </p>
 
     <div class="grid">
@@ -64,7 +65,7 @@ const jsonLd = [{
                 {dayFor(e.retiredAt)
                   ? <a href={href(dayPath(e.retiredAt))}><time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time></a>
                   : <time datetime={e.retiredAt}>{fmtDate(e.retiredAt)}</time>}
-                <span class={isSoon(e.daysLeft) ? 'soon' : undefined}> · {c13When(e.daysLeft)}</span>
+                <span class={isSoon(e.daysLeft) ? 'soon' : undefined}> · {c13When(e.daysLeft, e.dateOn)}</span>
               </>
             ) : L.none}
           </dd>
@@ -75,7 +76,7 @@ const jsonLd = [{
               ? (replacementPage
                 ? <a class="mono" href={href(modelPath(replacementPage.vendor, replacementPage.slug))}>{e.replacementId}</a>
                 : <span class="mono">{e.replacementId}</span>)
-              : C13_NO_REPLACEMENT}
+              : C13_NO_REPLACEMENT}{e.replacementOn ? ` (${e.replacementOn})` : null}
           </dd>
           {page.alias && (<><dt>{L.aliasOf}</dt><dd><a class="mono" href={href(modelPath(e.vendor, e.id))}>{e.id}</a></dd></>)}
           {otherAliases.length ? (
@@ -94,7 +95,7 @@ const jsonLd = [{
       <section class="card-w note" aria-labelledby="note">
         <h2 id="note">{L.note}</h2>
         <blockquote cite={e.sourceUrl}><p>{e.notes}</p></blockquote>
-        <p class="cite">{C33_SHORT}</p>
+        <p class="cite">{e.vendor === 'google' && e.retiredAt ? `${GOOGLE_TWO_DATES} ` : null}{C33_SHORT}</p>
       </section>
     </div>
 
